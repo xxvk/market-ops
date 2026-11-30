@@ -1,0 +1,10 @@
+# Macro signals from FRED (free). signal = direction * change in the series, known one trading day after its date.
+# direction is fixed up front: -1 = a rise is bearish for stocks (higher yields, wider credit spreads).
+# targets: US stocks of the watchlist (domain-free macro test); hedges/ETFs excluded.
+signals:
+  dgs10:
+    series: DGS10          # 10-year Treasury yield, percent
+    direction: -1
+  hy_oas:
+    series: BAMLH0A0HYM2   # ICE BofA US high-yield option-adjusted spread, percent
+    direction: -1

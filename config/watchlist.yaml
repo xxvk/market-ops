@@ -1,0 +1,24 @@
+# EXAMPLE watchlist (public). Put your real list in private/config/watchlist.yaml (same format); it overrides this file.
+# Markets: trading sessions (local time), benchmark for market-adjusted returns, and exchange quirks.
+# Benchmarks are recorded here; current event studies still use SPY.
+markets:
+  US: {tz: America/New_York, sessions: ["09:30-16:00"], benchmark: SPY, currency: USD}
+  JP: {tz: Asia/Tokyo, sessions: ["09:00-11:30", "12:30-15:30"], benchmark: "^N225", currency: JPY}
+  CN:
+    tz: Asia/Shanghai
+    sessions: ["09:30-11:30", "13:00-15:00"]
+    benchmark: 510300.SS   # CSI 300 ETF as proxy; yfinance has no usable 000300.SS history
+    currency: CNY
+    notes: "T+1; price limits +-10% (main board), +-20% (688xxx STAR, 300xxx ChiNext); first 5 days after a STAR IPO have no limit; suspensions leave gaps"
+  HK: {tz: Asia/Hong_Kong, sessions: ["09:30-12:00", "13:00-16:00"], benchmark: "^HSI", currency: HKD}
+
+# history: full >= 1000 trading days, short 250-999, new < 250 (validation skips with a note).
+watchlist:
+  - {symbol: "NVDA", market: US, name: "NVIDIA", domains: [ai_compute], gdelt_query: "NVIDIA", filings: sec_edgar}
+  - {symbol: "MU", market: US, name: "Micron", domains: [memory_storage], gdelt_query: "Micron Technology", filings: sec_edgar}
+  - {symbol: "8035.T", market: JP, name: "Tokyo Electron", domains: [semi_equipment], gdelt_query: "Tokyo Electron"}
+  - {symbol: "6857.T", market: JP, name: "Advantest", domains: [semi_equipment], gdelt_query: "Advantest"}
+  - {symbol: "603986.SS", market: CN, name: "GigaDevice 兆易创新", domains: [memory_storage], gdelt_query: "GigaDevice"}
+  - {symbol: "688981.SS", market: CN, name: "SMIC 中芯国际", domains: [ai_compute], gdelt_query: "SMIC"}
+  - {symbol: "0981.HK", market: HK, name: "SMIC 中芯国际", domains: [ai_compute], gdelt_query: "SMIC"}
+  - {symbol: "0700.HK", market: HK, name: "Tencent 腾讯", domains: [ai_internet], gdelt_query: "Tencent"}

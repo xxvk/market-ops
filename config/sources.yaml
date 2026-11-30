@@ -1,0 +1,29 @@
+# Signal sources. prior = default credibility in [0,1]; domain_prior overrides per domain.
+# Priors are placeholders until validated by validation/ (roadmap 0.1).
+# free_quota is used by ingestion scheduling (per-minute budget).
+sources:
+  sec_edgar:
+    kind: filing
+    prior: 0.95
+    free_quota: {per_minute: 10}
+  yfinance_price:
+    kind: market
+    prior: 0.90
+    free_quota: {per_minute: 60}
+  cboe_vix:
+    kind: sentiment_index
+    prior: 0.85
+    free_quota: {per_minute: 1}
+  fred:
+    kind: macro
+    prior: 0.90
+    free_quota: {per_minute: 30}
+  finnhub_news:
+    kind: news
+    prior: 0.60
+    domain_prior: {memory_storage: 0.65, space: 0.55}
+    free_quota: {per_minute: 60}
+  reddit:
+    kind: social
+    prior: 0.25
+    free_quota: {per_minute: 30}

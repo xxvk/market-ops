@@ -1,0 +1,44 @@
+# Prediction-market signal sets: markets matching `query` -> signal for `target` symbol.
+# Filters and directions are written up front (not fitted), so validation cannot pick signs afterwards.
+#   require / exclude : case-insensitive regexes on the market question (keep if require matches and exclude does not)
+#   direction         : +1 if a rising YES probability is bullish for the target, -1 if bearish
+#   direction_rules   : first matching pattern overrides `direction` for that market
+#   enabled / reason  : set enabled: false to switch a signal off (it stays in the report with the reason)
+#   train / test      : optional walk-forward window in days for this signal (default 250/60), fixed in advance
+# Price-threshold markets ("above $150", "dip to $50k") are excluded: their probability is a function of the
+# price itself, so using them to predict that price is circular.
+signals:
+  recession:
+    query: recession
+    target: SPY
+    direction: -1
+    require: 'recession'
+    exclude: '\b(say|says|said|mention)\b'
+  fed_cut:
+    query: Fed rate cut
+    target: SPY
+    direction: 1
+    require: '(fed|fomc|interest rate).*(cut|rate)|rate cuts?'
+    exclude: '\b(say|says|said|mention)\b|\$\d'
+    direction_rules:
+      - {pattern: '\bno\b.*\bcuts?\b|no change|\b(hike|increase|raise)', direction: -1}
+  nvidia:
+    enabled: false
+    reason: "after removing price-threshold markets only 9 usable markets and 62 signal days remain; cannot fill one 250/60 fold"
+    query: Nvidia
+    target: NVDA
+    direction: 1
+    require: 'nvidia|nvda'
+    exclude: '\$\d|\b(say|says|said|mention)\b|up or down|gross margin|CEO|Jensen|Huang|worth more|largest company|market cap|flips'
+    direction_rules:
+      - {pattern: 'DOJ|charge|resign|removal|banned', direction: -1}
+  bitcoin:
+    enabled: false
+    reason: "every usable Bitcoin market is a price-threshold or short-horizon up/down market, circular with the price itself; 0 markets kept"
+    query: Bitcoin
+    target: BTC-USD
+    direction: 1
+    require: 'bitcoin|btc'
+    exclude: 'up or down|\$\d|\b(say|says|said|mention)\b'
+    direction_rules:
+      - {pattern: 'ban|crash|hack|sell', direction: -1}

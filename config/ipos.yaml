@@ -1,0 +1,41 @@
+# IPOs we track as events (public facts, from news reports; not checked against exchange filings).
+# offer_price is in the listing currency as announced; split_factor is how many times the stock has split
+# since listing (yfinance prices are split-adjusted, so the study divides the offer price by it).
+# greenshoe: over-allotment option (stabilising agent buys back shares if price < offer, exercises the
+# option if price stays above). Leave null when not verified.
+# Confidence: offer prices and dates are from news reports and were cross-checked against the first-day move in
+# yfinance data (open/close match the reported figures). Not checked against prospectuses or exchange filings.
+ipos:
+  - {symbol: SPCX, market: US, name: SpaceX, listing_date: 2026-06-12, offer_price: 135.0, currency: USD,
+     greenshoe: {pct: 15.0, window_days: 30, status: "exercised in full by 2026-06-15 (about 83.3M extra shares)"}}
+  - {symbol: ANT, market: US, name: Anthropic, listing_date: 2026-11-19, offer_price: 83.0, currency: USD,
+     greenshoe: {pct: 15.0, window_days: 30, status: "up to 147M extra shares on a 980M base; outcome not known yet"}}
+  - {symbol: 285A.T, market: JP, name: Kioxia, listing_date: 2024-12-18, offer_price: 1455.0, split_factor: 3, currency: JPY}
+  - {symbol: 186A.T, market: JP, name: Astroscale, listing_date: 2024-06-05, offer_price: 850.0, currency: JPY}
+  - {symbol: 688825.SS, market: CN, name: CXMT 长鑫科技, listing_date: 2026-07-27, offer_price: 8.66, currency: CNY,
+     greenshoe: {pct: 15.0, window_days: 30, status: "STAR over-allotment option; outcome not checked"},
+     notes: "STAR market: no price limit on the first 5 trading days"}
+  - {symbol: 688801.SS, market: CN, name: Enflame 燧原科技, listing_date: 2026-09-11, offer_price: 142.18, currency: CNY,
+     notes: "STAR market: no price limit on the first 5 trading days"}
+
+  # --- earlier / other markets, added for sample size ---
+  - {symbol: CRWV, market: US, name: CoreWeave, listing_date: 2025-03-28, offer_price: 40.0, currency: USD,
+     greenshoe: {pct: 15.0, window_days: 30, status: "30-day option on about 5.63M extra shares; outcome not checked"},
+     notes: "priced below the marketed range ($47-55); opened $39, closed $40"}
+  - {symbol: FLY, market: US, name: Firefly Aerospace, listing_date: 2025-08-07, offer_price: 45.0, currency: USD,
+     notes: "priced above a raised range, upsized; space"}
+  - {symbol: KRMN, market: US, name: Karman Holdings, listing_date: 2025-02-13, offer_price: 22.0, currency: USD, notes: "space / defence"}
+  - {symbol: VOYG, market: US, name: Voyager Technologies, listing_date: 2025-06-11, offer_price: 31.0, currency: USD,
+     notes: "price inferred: reported +82% first-day close matches $31; space"}
+  - {symbol: ALAB, market: US, name: Astera Labs, listing_date: 2024-03-20, offer_price: 36.0, currency: USD,
+     notes: "price from memory, consistent with reported first-day pop; AI connectivity chips"}
+  - {symbol: 9348.T, market: JP, name: ispace, listing_date: 2023-04-12, offer_price: 254.0, currency: JPY,
+     notes: "no trade on 2023-04-12 (buy orders overwhelmed, special quote); first print 2023-04-13 at 1000 yen; TSE Growth; space"}
+  - {symbol: 688795.SS, market: CN, name: Moore Threads 摩尔线程, listing_date: 2025-12-05, offer_price: 114.28, currency: CNY,
+     notes: "STAR: no price limit on the first 5 trading days; GPU"}
+  - {symbol: 688802.SS, market: CN, name: MetaX 沐曦, listing_date: 2025-12-17, offer_price: 104.66, currency: CNY,
+     notes: "STAR: no price limit on the first 5 trading days; GPU"}
+  - {symbol: 6082.HK, market: HK, name: Biren 壁仞, listing_date: 2026-01-02, offer_price: 19.6, currency: HKD,
+     notes: "priced at the top of range; offer-size adjustment option exercised (not the same as a greenshoe); GPU"}
+  - {symbol: 2513.HK, market: HK, name: Zhipu 智谱 (Z.AI), listing_date: 2026-01-08, offer_price: 116.2, currency: HKD, notes: "AI model company"}
+  - {symbol: 0100.HK, market: HK, name: MiniMax, listing_date: 2026-01-09, offer_price: 165.0, currency: HKD, notes: "priced at the top of range; AI model company"}

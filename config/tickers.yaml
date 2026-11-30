@@ -1,0 +1,20 @@
+# ticker -> domain sensitivity in [0,1] (how strongly the ticker reacts to news in that domain).
+# Placeholder values; to be estimated from history (roadmap 0.1).
+# related: reserved for cross-ticker contagion (ETF overlap / sector co-movement); unused in 0.1.
+tickers:
+  NVDA:
+    gdelt_query: NVIDIA
+    sensitivity: {memory_storage: 0.7, space: 0.05, macro: 0.5}
+    related: {}
+  AAPL:
+    gdelt_query: Apple Inc
+    sensitivity: {memory_storage: 0.3, space: 0.02, macro: 0.5}
+    related: {}
+  MU:
+    gdelt_query: Micron Technology
+    sensitivity: {memory_storage: 0.95, space: 0.02, macro: 0.4}
+    related: {}
+  RKLB:
+    gdelt_query: Rocket Lab
+    sensitivity: {memory_storage: 0.02, space: 0.9, macro: 0.4}
+    related: {}

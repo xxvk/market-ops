@@ -221,3 +221,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# market-ops downloaded caches (reports and the db live under private/)
+data/
+
+# market-ops private area: credentials, tokens, personal notes, raw private data.
+# Synced across machines by iCloud, never committed. Only the placeholder files below are tracked.
+private/*
+!private/README.md
+!private/.env.example
+.dev.vars
+.wrangler/
+*.pem
+*.key
