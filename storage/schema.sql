@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS documents (
   url TEXT, title TEXT, snippet TEXT,
   published_at TEXT, fetched_at TEXT NOT NULL,
   tickers TEXT,                         -- comma separated
-  body_path TEXT
+  body_path TEXT,
+  known_at TEXT                         -- when we could have acted on it: first-seen time for feeds, publication time for archives
 );
 CREATE INDEX IF NOT EXISTS ix_documents_time ON documents(published_at);
 CREATE INDEX IF NOT EXISTS ix_documents_source ON documents(source, published_at);

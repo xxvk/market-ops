@@ -9,6 +9,10 @@ from datetime import datetime
 from pathlib import Path
 
 from validation.db_data import db_loader
+from validation.doc_events import doc_scorecard
+from validation.filing_events import filing_study
+from validation.wiki_pipeline import run_wiki_validation
+from validation.market_signals import build_series, load_defs
 from validation.multitest import annotate
 from validation.pipeline import REPORT_DIR, run_validation
 from validation.summary import ic_rows, render
@@ -43,7 +47,8 @@ def validate_all(start: str, end: str, with_news: bool, report_dir: Path = REPOR
     loader = loader or db_loader(store)  # prices are fetched once, then served from the database
     us = [e for e in wl.select("US") if e.instrument == "stock" and e.history != "new"]
 
-    price = run_validation(wl.symbols(), start, end, loader=loader)
+    extra, extra_note = _step("market signals", lambda: build_series(load_defs(), loader, start, end), {})
+    price = run_validation(wl.symbols(), start, end, loader=loader, extra=extra)
     pm, pm_note = _step("polymarket", lambda: run_polymarket_validation(None, "2021-01-01", end, store=store, loader=loader), [])
     if pm_note == "run" and not any(r["folds"] for r in pm):
         pm_note = "run, but no signal had enough folds"
@@ -62,17 +67,22 @@ def validate_all(start: str, end: str, with_news: bool, report_dir: Path = REPOR
         return run_fred_validation(fred_get or http_getter(), start, end, [e.symbol for e in us], loader=loader, store=store)
     fred, fred_note = _step("fred", run_fred, [])
 
-    tests, diag = ic_rows(price, pm, news, wl, fred)
+    wiki, wiki_note = _step("wikipedia", lambda: run_wiki_validation(store, [e for e in us if e.wiki], start, end, loader), [])
+    if wiki_note == "run" and not wiki:
+        wiki_note = "no pageviews stored yet: run `feeds-sync`"
+    docs, docs_note = _step("documents", lambda: doc_scorecard(store, loader, start, end, wl.markets), [])
+    filings, filings_note = _step("filings", lambda: filing_study(store, loader, start, end, wl.markets), {})
+    tests, diag = ic_rows(price, pm, news, wl, fred, wiki)
     info = annotate(tests)
     edgar = _latest_edgar(report_dir)
     meta = {"run_at": datetime.now().strftime("%Y-%m-%d %H:%M"), "start": start, "end": end, "news": news_note,
-            "fred": fred_note, "polymarket": pm_note,
+            "fred": fred_note, "polymarket": pm_note, "wiki": wiki_note, "docs": docs_note, "filings": filings_note,
             "edgar": ("latest saved report shown" if edgar else "no saved report") +
                      ("" if os.environ.get("MARKET_OPS_SEC_UA") else "; set MARKET_OPS_SEC_UA and run `edgar` to refresh"),
             "extended": coverage(store, [e.symbol for e in us])}
     report_dir.mkdir(parents=True, exist_ok=True)
-    (report_dir / "SUMMARY.md").write_text(render(tests, diag, info, edgar, meta))
-    payload = {"info": info, "tests": tests, "diagnostics": diag, "meta": meta}
+    (report_dir / "SUMMARY.md").write_text(render(tests, diag, info, edgar, meta, docs, filings))
+    payload = {"info": info, "tests": tests, "diagnostics": diag, "documents": docs, "filings": filings, "meta": meta}
     (report_dir / f"validate_all_{start}_{end}.json").write_text(json.dumps(payload, indent=2, default=str))
     store.save_report(f"validate_all_{start}_{end}", "validate_all", payload)
     gen = write_generated(tests, info, weights_path)

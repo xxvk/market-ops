@@ -1,6 +1,6 @@
 # market-ops
 
-[English](README.md) · [中文](README.zh-CN.md) · [路线图](ROADMAP.md) · [使用指南(英文)](docs/GUIDE.md) · [更新日志](CHANGELOG.md)
+[English](README.md) · [中文](README.zh-CN.md) · [路线图](ROADMAP.md) · [使用指南(英文)](docs/GUIDE.md) · [信息源清单(英文)](docs/SOURCES.md) · [更新日志](CHANGELOG.md) · [交接说明(英文)](HANDOFF.md)
 
 一个**由公开信息驱动的市场预测研究系统**:公开信息在市场中传播,影响价格;每个信号按 **(信源 × 领域 × 标的)** 加权,并且**权重必须先通过历史上的样本外验证才被采用**。先做股票(美国、日本、中国大陆、香港),再扩展到期货、加密货币和大宗商品。只用免费数据源。
 
@@ -37,7 +37,7 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev,vec]"
 | `config/` | 公开的示例配置(自选股、信源、标的、Polymarket、FRED、IPO) |
 | `private/` | **已被 git 忽略**:你的真实配置、数据库、报告和密钥 |
 
-已有信号:隔夜跳空、VIX 变化(收盘到收盘,以及次日开盘到收盘)、GDELT 新闻情绪、Polymarket 概率变化、FRED 利率与信用利差变化、8-K 公告反应幅度、IPO 相对发行价的表现、盘前盘后(正在采集,暂不能检验)。
+已有信号:隔夜跳空、VIX 变化及 VIX 期限结构/VVIX/SKEW(收盘到收盘;非美市场用次日开盘到收盘)、GDELT 新闻情绪、Polymarket 概率变化、FRED 利率与信用利差变化、8-K 公告反应幅度、维基百科浏览量(注意力)、文档反应(RSS 垂直媒体、联邦公报规则)、IPO 相对发行价的表现、盘前盘后(正在采集,暂不能检验)。
 
 ## 公开示例与私有数值
 

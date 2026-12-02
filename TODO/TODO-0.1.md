@@ -81,6 +81,21 @@ RC 不阻塞但未完成的事项见下面 P0/P1 里的未勾选项,汇总在 `C
 - [x] 🤖 **CI**:`.github/workflows/test.yml` 跑 pytest(不含联网测试)。仓库已公开,CI 能防止回归。
   - 已完成:`.github/workflows/test.yml`(行数检查 + pytest)。注意:我没有在 GitHub 上运行过,首次推送后请看一眼是否通过。
 
+## 信息源扩充(完整清单、评估标准与状态见 [docs/SOURCES.md](../docs/SOURCES.md);下面只列未完成项)
+
+- [ ] 🤖 **每做完一个源,同步更新 `docs/SOURCES.md` 里它的状态**(done / code-pending / pending / parked / rejected)
+- [x] G1 通用 RSS/Atom 采集器 + 首次抓取时间 + `late` 规则;G3 文本→标的规则;G2 文档事件记分卡
+- [x] B6 VIX 期限结构 / VVIX / SKEW;C1 维基百科浏览量;F1 联邦公报(BIS 规则);E 类垂直媒体 RSS(16 个源已验证可抓)
+- [ ] 🧑 **每天(至少)运行 `market-ops feeds-sync`**:RSS 只保留最近一批条目,隔太久会漏;首次同步的条目几乎全是 `late`,真正的数据从后续同步开始积累
+- [ ] 🧑 SEC 相关(需要你的联系邮箱,所以我不替你跑):**A2/B7** TSMC 月营收与 6-K/20-F、**B1** Form 4 内部人交易 —— 代码可以写好并用假数据测试,由你来实跑
+- [ ] 🤖 **B3** FINRA 做空数据(日文件很大,先取近两年);**D9a** 免费 `x` CLI 采集你给的账号清单(等你的账号清单与 `--guest` 实测许可)
+- [ ] 🤖 A1 韩国出口数据口径、A5 存储价格、F6 非美公告源(见清单第三批);E3 的 TrendForce / Focus Taiwan 没有找到可用的 RSS 地址(试过的返回 404),需要另找
+- [ ] 🤖 GDELT 历史范围核实(滚动 3 个月还是 7 年)—— 在你第一次真实运行时确认
+
+- [ ] 🧑 **注册 EDINET API 密钥**(免费,需邮箱+短信验证):EDINET 网站登录 > 注册 > API 密钥页面;然后 `export MARKET_OPS_EDINET_KEY=...`(或写入 `private/.env`)并运行 `filings-sync --market JP`。代码已写好并用假数据测试。
+- [x] 🤖 **公告事件研究接入 CN/HK/JP**(已完成:`validation/filing_events.py`,按来源×公告类型汇总,仅幅度)。原计划::`filing:cninfo` / `filing:hkexnews` / `filing:edinet` 已入库(kind `archive`,带 `known_at`),下一步用与 EDGAR 8-K 相同的事件研究(只看幅度)按市场基准做反应测试;并 `filings-sync --since 2018-01-01` 回填历史(每次约 1.5 秒一个请求)。
+- [ ] 🧑 **每天运行 `filings-sync`**(与 `feeds-sync` 一起);公告服务端有完整历史,漏跑可以补,但最好每天一次。
+
 ## P2 — 可以放到 0.2 之后
 
 - [ ] **recency_decay 半衰期(1800 秒)与 corroboration_boost 的验证**:需要带分钟级时间戳的新闻数据,日度数据无法验证。在 0.2/0.4 再做;0.1 报告里明确写"未验证,保持占位"。

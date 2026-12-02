@@ -97,3 +97,17 @@ The 0.1 plan named Qlib for IC/IR evaluation. The rank IC here is a plain Spearm
 - `python scripts/check_lines.py` enforces the AGENTS.md line rule (warn above 200, fail above 300); CI runs it plus the tests.
 
 - **Benchmarks**: market-adjusted returns use each symbol's own market index (`weighting.watchlist.benchmark_for`: US SPY, JP ^N225, CN 510300.SS as a CSI 300 proxy, HK ^HSI, chosen by the yfinance suffix). The EDGAR study applies this per ticker and records the benchmark in each report row; filings sources for JP/CN/HK (EDINET, cninfo, HKEXnews) are not wired yet.
+
+## Document sources: feeds, archives, Wikipedia
+
+`market-ops feeds-sync [--only NAME] [--skip feeds archives wiki] [--late-hours 30]` collects, into the database:
+
+- **Feeds** (`config/feeds.yaml`, RSS/Atom): SpaceNews, Semiconductor Engineering, 9to5Mac, MacRumors in the public example; your longer list goes in `private/config/feeds.yaml`. Each item is stored as a `documents` row with `known_at` = **when we first saw it**, never the publisher's claimed time. Items first seen more than `--late-hours` after publication are kept as kind `late` and left out of event studies (the market had already reacted). A feed's first sync is therefore almost all `late`; real data arrives with later syncs, so run it at least daily.
+- **Archives** (`archives:` in the same file): Federal Register rules by agency (BIS export controls by default). They carry their own publication dates, so they can be scored immediately; `known_at` is the publication morning. Which tickers a rule "affects" is an assumption you write in the config before testing.
+- **Wikipedia pageviews** for watchlist entries with `wiki:` set (daily, incremental) into `macro_series`.
+
+Text is mapped to tickers by plain rules only: the watchlist `aliases` and `gdelt_query` names (word boundaries, case-insensitive), US cashtags like `$NVDA`, plus the feed's own `tickers`. `validate-all` then adds a **document scorecard** to SUMMARY.md (per source and ticker: size of the market-adjusted 2-day reaction vs normal days, signed drift, FDR q) and a Wikipedia attention test (log pageviews against their 28-day mean, applied one session later, against the absolute next-day return: the hypothesis is volatility, not direction, so these rows never produce a directional weight).
+
+## Market-wide index signals
+
+`config/market_signals.yaml` defines VIX term structure (VIX/VIX3M), VIX9D/VIX, VVIX and SKEW. Each is the one-day change of an index series, sign fixed in advance (rising stress is bearish), tested against every watchlist symbol: close-to-close in the US, next-day open-to-close elsewhere (suffix `_oc`), for the same reason as `vix_oc`.

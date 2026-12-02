@@ -14,8 +14,8 @@ markets:
 
 # history: full >= 1000 trading days, short 250-999, new < 250 (validation skips with a note).
 watchlist:
-  - {symbol: "NVDA", market: US, name: "NVIDIA", domains: [ai_compute], gdelt_query: "NVIDIA", filings: sec_edgar}
-  - {symbol: "MU", market: US, name: "Micron", domains: [memory_storage], gdelt_query: "Micron Technology", filings: sec_edgar}
+  - {symbol: "NVDA", market: US, name: "NVIDIA", domains: [ai_compute], gdelt_query: "NVIDIA", filings: sec_edgar, aliases: ["Nvidia", "Jensen Huang"], wiki: "Nvidia"}
+  - {symbol: "MU", market: US, name: "Micron", domains: [memory_storage], gdelt_query: "Micron Technology", filings: sec_edgar, aliases: ["Micron"], wiki: "Micron Technology"}
   - {symbol: "8035.T", market: JP, name: "Tokyo Electron", domains: [semi_equipment], gdelt_query: "Tokyo Electron"}
   - {symbol: "6857.T", market: JP, name: "Advantest", domains: [semi_equipment], gdelt_query: "Advantest"}
   - {symbol: "603986.SS", market: CN, name: "GigaDevice 兆易创新", domains: [memory_storage], gdelt_query: "GigaDevice"}

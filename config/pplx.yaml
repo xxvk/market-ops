@@ -1,0 +1,27 @@
+# Perplexity research aid, driven by `market-ops pplx-*` through the local `pwm` CLI. Override in private/config/pplx.yaml.
+# Plan (Pro): Pro Search is a WEEKLY ROLLING quota (200, about 28 a day; per the pwm client's own docs), shared with your own
+# Perplexity use. Deep Research (20), Labs (25) and Browser Agent are monthly. Each `pwm ask` costs 1 Pro Search. Deep research / council / agent modes are never called.
+# Answers are stored as kind 'research' documents: they are NEVER used by validation or weights (not replayable for past dates).
+budget:
+  reserve_floor: 80    # never let the remaining Pro Search drop below this: keeps 40% of the week for your own use
+  max_per_run: 10      # queries per command invocation
+  max_per_day: 15      # successful queries per UTC day, counted from private/data/pplx_ledger.jsonl
+  max_per_week: 80     # successful queries in any trailing 7 days (market-ops gets at most 40% of the weekly pool)
+defaults: {model: sonar, source: web}
+
+# Prompt templates. {name}, {symbol}, {market}, {domains} come from the watchlist entry.
+brief_batch_size: 5    # tickers per query (same market). Bigger = cheaper but shallower answers.
+brief_min_hours: 12    # a ticker briefed within this many hours is skipped
+
+# Prompt templates. {tickers} (one "SYMBOL: name" per line), {market}, {events} are filled in by the code.
+tasks:
+  brief_batch: >-
+    For each company below, report only MATERIAL news, filings or announcements from the last 24 hours that could move its
+    share price. Answer with ONLY a JSON array (no prose, no markdown), one object per company, in this schema:
+    {{"symbol": "<as listed>", "materiality": 0-3 (0 = nothing material, 3 = major), "direction": -1|0|1 (likely price
+    direction, 0 if unclear or nothing), "event_type": "{events}", "summary": "<=40 words with dates", "sources": ["<url>"]}}.
+    Companies ({market} market):
+    {tickers}
+  discover_filings: >-
+    List official, free, machine-readable sources (RSS, API or archive URLs) where new filings and announcements of
+    listed companies in the {market} market are published. For each give the URL, format, update frequency and any rate limit.

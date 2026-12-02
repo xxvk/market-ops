@@ -8,6 +8,7 @@ from typing import Callable
 import pandas as pd
 
 from validation.data import load_daily
+from validation.market_signals import market_signal
 from validation.profile import price_profile
 from validation.signals import BUILDERS, gap_signal, vix_oc_signal, vix_signal
 from weighting.model import PRIVATE_DIR
@@ -25,7 +26,9 @@ def run_validation(
     loader: Loader = load_daily,
     train: int = 250,
     test: int = 60,
+    extra: dict | None = None,
 ) -> list[dict]:
+    """extra: name -> (daily index series, direction) from validation.market_signals; added as one more signal each."""
     vix = loader("^VIX", start, end)
     results = []
     for ticker in tickers:
@@ -42,6 +45,9 @@ def run_validation(
                             "profile": price_profile(px) if days else None})
             continue
         pairs = {"gap": gap_signal(px), "vix": vix_signal(vix, px), "vix_oc": vix_oc_signal(vix, px)}
+        for name, (series, direction) in (extra or {}).items():
+            oc = "." in ticker  # non-US: next-day open-to-close only, as for vix_oc
+            pairs[name + ("_oc" if oc else "")] = market_signal(series, direction, px, oc)
         note = ""
         for name in pairs:
             summary = summarize(walk_forward(*pairs[name], train, test))
@@ -52,7 +58,7 @@ def run_validation(
             results.append(
                 {
                     "signal": name,
-                    "source": BUILDERS[name],
+                    "source": BUILDERS.get(name.removesuffix("_oc"), "cboe_vix"),
                     "ticker": ticker,
                     **summary,
                     "suggested_prior": prior,

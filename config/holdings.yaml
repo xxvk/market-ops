@@ -1,0 +1,11 @@
+# PRIVATE context, never an input to validation or weights (see portfolio/__init__.py).
+# Put your real list in private/config/holdings.yaml (gitignored); this public file stays empty.
+#   symbol: a yfinance symbol, ideally one in the watchlist (so it has a domain). Long positions only.
+#   shares: how many you hold. Weights are computed from the latest prices, so they follow the market every day.
+#   cash:   optional, an amount in base_currency (counts toward the total, so weights add up to 100 %)
+#   base_currency: optional, default USD. Non-USD holdings are converted with Yahoo FX rates (USD base only for now).
+# Never put cost basis, account numbers or broker details in any config file.
+base_currency: USD
+cash: 0
+holdings: []
+# - {symbol: NVDA, shares: 100}

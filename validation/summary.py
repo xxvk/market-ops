@@ -8,7 +8,7 @@ from weighting.watchlist import Watchlist
 
 
 def ic_rows(price: list[dict], polymarket: list[dict], news: list[dict], wl: Watchlist,
-            fred: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
+            fred: list[dict] | None = None, wiki: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
     """Normalise every IC result. Returns (tests, diagnostics). Diagnostics are known-untradable or too short
     and are shown but not counted as hypotheses."""
     tests, diag = [], []
@@ -16,16 +16,18 @@ def ic_rows(price: list[dict], polymarket: list[dict], news: list[dict], wl: Wat
     for r in price:
         e = meta.get(r["ticker"])
         row = {"family": "price", "signal": r["signal"], "source": r["source"], "ticker": r["ticker"],
-               "market": e.market if e else "US", "domains": list(e.domains) if e else ["macro"], "note": r.get("note", ""),
+               "market": e.market if e else "US", "domains": list(e.domains) if e else ["macro"], "note": r.get("note", ""), "directional": True,
                **{k: r[k] for k in ("folds", "oos_ic", "t_stat", "hit_rate", "suggested_prior")}}
         (diag if r["signal"] == "profile" or r.get("note", "").startswith("non-US") else tests).append(row)
     for r in polymarket:
         tests.append({"family": "polymarket", "signal": f"pm_{r['signal']}", "source": "polymarket", "ticker": r["target"],
                       "market": "US" if "." not in r["target"] else "-", "domains": ["macro"], "note": "",
                       **{k: r[k] for k in ("folds", "oos_ic", "t_stat", "hit_rate", "suggested_prior")}})
-    for r in news + (fred or []):
+    families = {"fred": "fred", "wikipedia": "wiki"}
+    for r in news + (fred or []) + (wiki or []):
         e = meta.get(r["ticker"])
-        tests.append({"family": "fred" if r["source"] == "fred" else "news", "signal": r["signal"], "source": r.get("source", "gdelt"), "ticker": r["ticker"],
+        tests.append({"family": families.get(r["source"], "news"), "directional": r.get("directional", True),
+                      "signal": r["signal"], "source": r.get("source", "gdelt"), "ticker": r["ticker"],
                       "market": e.market if e else "US", "domains": list(e.domains) if e else [], "note": "",
                       **{k: r[k] for k in ("folds", "oos_ic", "t_stat", "hit_rate", "suggested_prior")}})
     return tests, diag
@@ -74,7 +76,8 @@ def verdicts(tests: list[dict], meta: dict) -> list[list]:
             verdict = f"not validated (largest abs(t) {abs(best['t_stat']):.1f} on {best['ticker']}, sign {'+' if best['oos_ic'] > 0 else '-'})"
         rows.append([sig, len(rs), len(ok), f"{sum(r['oos_ic'] > 0 for r in ok)}/{len(ok)}",
                      sum(abs(r["t_stat"]) >= 3 for r in ok), verdict])
-    for name, key in (("news tone (GDELT)", "news"), ("FRED macro", "fred"), ("Polymarket", "polymarket")):
+    for name, key in (("news tone (GDELT)", "news"), ("FRED macro", "fred"), ("Polymarket", "polymarket"),
+                      ("Wikipedia attention", "wiki")):
         if meta.get(key, "run") != "run" and not any(r["family"] == key for r in tests):
             rows.append([name, 0, 0, "-", 0, meta[key]])
     if meta.get("extended"):
@@ -82,7 +85,8 @@ def verdicts(tests: list[dict], meta: dict) -> list[list]:
     return rows
 
 
-def render(tests: list[dict], diag: list[dict], info: dict, edgar: list[dict], meta: dict) -> str:
+def render(tests: list[dict], diag: list[dict], info: dict, edgar: list[dict], meta: dict, docs: list[dict] | None = None,
+           filings: dict | None = None) -> str:
     ok = sorted((r for r in tests if _valid(r)), key=lambda r: -abs(r["t_stat"]))
     f = lambda x, d=3: "-" if x != x else f"{x:.{d}f}"
     out = [f"# market-ops validation summary", "",
@@ -118,6 +122,28 @@ def render(tests: list[dict], diag: list[dict], info: dict, edgar: list[dict], m
         out += ["## EDGAR 8-K reaction size (event study, magnitude only, not a predictive signal)", "",
                 _md([[r["ticker"], r["item"], r["n"], f(r["ratio"], 2), f(r["t_stat"], 1)] for r in edgar if r["t_stat"] >= 3][:12],
                     ["ticker", "item", "n", "ratio vs normal", "t"]), ""]
+    if docs:
+        scored = sorted((r for r in docs if r["status"] == "scored"), key=lambda r: -abs(r["t_signed"]))
+        out += ["## Document sources (feeds, archives): reaction around publication", "",
+                f"{len(scored)} source/ticker pairs have enough event days to score; {len(docs) - len(scored)} are still collecting. "
+                "Window close(d-1) to close(d+1), market-adjusted; `size` = |AR| vs normal days, `drift` = mean signed AR.", ""]
+        if scored:
+            out += [_md([[r["source"], r["ticker"], r["n_days"], f(r["ratio"], 2), f(r["t_abs"], 1), f"{r['mean_ar']:+.2%}",
+                          f(r["t_signed"], 1), f(r.get("fdr_q_signed", float("nan")), 3)] for r in scored[:12]],
+                         ["source", "ticker", "event days", "size ratio", "t(size)", "drift", "t(drift)", "FDR q"]), ""]
+        coll = sorted((r for r in docs if r["status"] != "scored"), key=lambda r: -r["n_days"])[:8]
+        out += ["Collecting (event days so far): " + ", ".join(f"{r['source']}/{r['ticker']} {r['n_days']}" for r in coll), ""]
+    if filings and filings.get("pooled"):
+        pooled = filings["pooled"]
+        out += ["## Exchange announcements (CN cninfo, HK HKEXnews, JP EDINET): reaction size by type (magnitude only)", "",
+                f"{len(pooled)} source/type groups tested, BH-FDR across them. `ratio` = mean |AR| on announcement days vs each "
+                "ticker's normal days (1.0 = no effect); same-day events across tickers are correlated, so treat t as a screen. "
+                "Direction is not scored.", "",
+                _md([[r["source"].replace("filing:", ""), r["type"], r["n"], f(r["ratio"], 2), f(r["t"], 1), f(r["fdr_q"], 3),
+                      f(r["ratio_vol"], 2), f(r["fdr_q_vol"], 3)] for r in pooled[:15]],
+                    ["source", "type", "events", "ratio vs normal", "t", "FDR q", "ratio, vol-controlled", "FDR q (vol)"]), "",
+                "`vol-controlled` divides each event's |AR| by the ticker's trailing 60-session vol first; a result that survives "
+                "only without it may be a calm-or-stormy-period effect.", ""]
     out += ["## Not covered in this run", "",
             "- GDELT news tone: " + meta["news"], "- FRED macro: " + meta.get("fred", "n/a"), "- EDGAR: " + meta["edgar"],
             "- Pre/post-market signal: " + meta.get("extended", "n/a"),

@@ -1,0 +1,32 @@
+# Pre-registered rules for reading a post's direction. Fixed BEFORE looking at any outcome; do not tune them to
+# improve a hit rate. A post with no match, or with as many bullish as bearish matches, is not scored.
+# Regular expressions, case-insensitive. Crude on purpose: a rules baseline first, a model only if it beats this.
+bullish:
+  - '\bbullish\b'
+  - '\bbuy(ing)?\b'
+  - '\blong(ed)?\b(?![- ]?(term|dated))'
+  - '\bundervalued\b'
+  - '\bupside\b'
+  - '\bbreakout\b'
+  - '\bbeat(s)?\b'
+  - '\braise[sd]? (guidance|outlook)\b'
+  - '\baccumulat\w+'
+  - '\bre-?rating\b'
+  - '\ber was positive\b'
+bearish:
+  - '\bbearish\b'
+  - '\bsell(ing)?\b'
+  - '\bshort(ed|ing)?\b(?![- ]?(term|supply|squeeze|interest))'
+  - '\bovervalued\b'
+  - '\bdownside\b'
+  - '\bmiss(es|ed)?\b'
+  - '\bcut[s]? (guidance|outlook)\b'
+  - '\bdilut\w+'
+  - '\bbubble\b'
+  - '\ber was negative\b'
+# A post naming more than this many symbols is a list or cheat sheet, not a call on one stock: skipped.
+max_tickers: 3
+# Cells (domain x month) with fewer scored calls than this are shown but never tested (no p-value, no FDR).
+min_calls_per_cell: 5
+# Beta(a, b) prior for the shrunk hit rate: a + b is the pseudo-sample size pulling small samples toward a / (a + b).
+prior: {a: 5, b: 5}

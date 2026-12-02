@@ -1,0 +1,9 @@
+# X accounts collected by `market-ops x-sync` through the local free `x` CLI (read-only). Put real accounts in
+# private/config/x_accounts.yaml. Never put cookies or tokens in any config file.
+#   handle:  the public @handle (no @ needed)
+#   domains: free-form tags for grouping scorecards
+#   tickers: optional symbols every post of this account is mapped to (leave empty: cashtags and aliases decide)
+# Run at least daily: posts first seen more than --late-hours (default 30) after posting are stored as 'late' and kept
+# out of confirmatory tests. The first run is a backfill (all 'late'); only later runs build a clean sample.
+accounts: []
+# - {handle: example_account, domains: [ai_compute]}

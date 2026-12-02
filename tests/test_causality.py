@@ -76,3 +76,32 @@ def test_checker_catches_a_lookahead_signal():
         return (p["Close"].shift(-1) / p["Close"] - 1).dropna()
     with pytest.raises(AssertionError):
         assert_causal(peeking)
+
+
+def test_market_signal_is_causal_and_tradable_target_differs_by_market():
+    from validation.market_signals import build_series, market_signal
+
+    px, idx_px = _px(seed=21), _px(seed=22)
+    ser = idx_px["Close"]
+
+    def build(cut):
+        s = ser if cut is None else ser.iloc[:cut]
+        p = px if cut is None else px.iloc[:cut]
+        return market_signal(s, -1, p, False)[0]
+    assert_causal(build)
+    t = px.index[100]
+    cc = market_signal(ser, -1, px, False)[1][t]
+    oc = market_signal(ser, -1, px, True)[1][t]
+    assert cc == pytest.approx(px["Close"].iloc[101] / px["Close"].iloc[100] - 1)
+    assert oc == pytest.approx(px["Close"].iloc[101] / px["Open"].iloc[101] - 1)
+
+
+def test_build_series_ratio_and_level():
+    from validation.market_signals import build_series
+
+    a, b = _px(seed=31), _px(seed=32)
+    data = {"^A": a, "^B": b}
+    out = build_series({"ratio": {"num": "^A", "den": "^B", "direction": -1}, "level": {"num": "^A", "direction": -1}},
+                       lambda s, x, y: data[s], "2022-01-01", "2024-01-01")
+    assert (out["ratio"][0] == a["Close"] / b["Close"]).all() and out["ratio"][1] == -1
+    assert (out["level"][0] == a["Close"]).all()

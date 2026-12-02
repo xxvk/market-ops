@@ -1,0 +1,9 @@
+# Market-wide signals built from CBOE index symbols (free via yfinance). Each is a daily series; the signal is
+# direction * its one-day change, known at the US close and tested against the next day's return of every watchlist
+# symbol (close-to-close in the US, next-day open-to-close elsewhere). Directions are fixed before any test:
+# -1 = a rise means more stress, bearish for stocks.
+signals:
+  vix_term:   {num: "^VIX",   den: "^VIX3M", direction: -1}   # 1-month / 3-month vol; above 1 = inverted curve, stress
+  vix9d_vix:  {num: "^VIX9D", den: "^VIX",   direction: -1}   # 9-day / 1-month vol; short-term panic
+  vvix:       {num: "^VVIX",                 direction: -1}   # volatility of volatility
+  skew:       {num: "^SKEW",                 direction: -1}   # tail-risk pricing

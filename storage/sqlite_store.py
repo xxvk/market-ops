@@ -33,6 +33,9 @@ class SqliteStore:
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.executescript(SCHEMA.read_text())
         self.conn.execute("INSERT OR IGNORE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(documents)")}
+        if "known_at" not in cols:  # databases created before known_at existed
+            self.conn.execute("ALTER TABLE documents ADD COLUMN known_at TEXT")
         self.has_vec = vectors.load_vec(self.conn) if use_vec else False
         self.conn.commit()
 
@@ -44,12 +47,24 @@ class SqliteStore:
         with self.conn:
             for d in docs:
                 cur = self.conn.execute(
-                    "INSERT OR IGNORE INTO documents(sha256,source,kind,url,title,snippet,published_at,fetched_at,tickers,body_path)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    "INSERT OR IGNORE INTO documents(sha256,source,kind,url,title,snippet,published_at,fetched_at,tickers,body_path,known_at)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     (d["sha256"], d["source"], d.get("kind", "news"), d.get("url"), d.get("title"), d.get("snippet"),
-                     d.get("published_at"), d.get("fetched_at", _now()), d.get("tickers"), d.get("body_path")))
+                     d.get("published_at"), fetched := d.get("fetched_at", _now()), d.get("tickers"), d.get("body_path"),
+                     d.get("known_at") or fetched))
                 n += cur.rowcount
         return n
+
+    def documents(self, kinds: tuple[str, ...] = ("news", "archive", "tweet"), source: str | None = None) -> list[dict]:
+        """Documents with a usable `known_at`. kind 'late' (seen long after publication) is excluded by default."""
+        marks = ",".join("?" * len(kinds))
+        q = (f"SELECT source,kind,url,title,published_at,known_at,tickers,snippet FROM documents WHERE kind IN ({marks})"
+             + (" AND source=?" if source else "") + " ORDER BY known_at")
+        keys = ("source", "kind", "url", "title", "published_at", "known_at", "tickers", "snippet")
+        return [dict(zip(keys, r)) for r in self.conn.execute(q, (*kinds, *([source] if source else [])))]
+
+    def last_seen(self, source: str) -> str | None:
+        return self.conn.execute("SELECT MAX(fetched_at) FROM documents WHERE source=?", (source,)).fetchone()[0]
 
     def add_embedding(self, sha256: str, vec: list[float]) -> None:
         if not self.has_vec:

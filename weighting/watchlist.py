@@ -55,6 +55,8 @@ class Entry:
     history: str = "full"
     gdelt_query: str = ""
     filings: str = "none"  # sec_edgar for US stocks; EDINET / cninfo / HKEXnews not wired yet
+    aliases: tuple[str, ...] = ()  # extra names a headline may use for this company (text -> ticker rules)
+    wiki: str = ""  # English Wikipedia article title for pageview attention
 
 
 @dataclass
@@ -76,7 +78,7 @@ class Watchlist:
 
 
 def _entry(raw: dict, markets: dict) -> Entry:
-    e = Entry(**{**raw, "domains": tuple(raw.get("domains", ()))})
+    e = Entry(**{**raw, "domains": tuple(raw.get("domains", ())), "aliases": tuple(raw.get("aliases", ()))})
     if e.market not in markets or e.market not in SUFFIX:
         raise ValueError(f"{e.symbol}: unknown market {e.market!r}")
     if SUFFIX[e.market] and not e.symbol.endswith(SUFFIX[e.market]):

@@ -1,0 +1,16 @@
+# News/blog feeds collected by `market-ops feeds-sync` (RSS or Atom, free). Add your own in private/config/feeds.yaml.
+#   tickers: every item from this feed is mapped to these symbols (e.g. an Apple-only site); other tickers come from
+#            name / alias / cashtag matches in the title and summary (watchlist `aliases`, `gdelt_query`).
+#   domains: free-form tags for grouping scorecards.
+# Items first seen more than `--late-hours` (default 30) after their publication time are stored as kind 'late' and
+# kept out of event studies: run feeds-sync at least daily, ideally every few hours.
+feeds:
+  - {name: spacenews, url: "https://spacenews.com/feed/", domains: [space]}
+  - {name: semiengineering, url: "https://semiengineering.com/feed/", domains: [semis]}
+  - {name: 9to5mac, url: "https://9to5mac.com/feed/", domains: [apple], tickers: [AAPL]}
+  - {name: macrumors, url: "https://www.macrumors.com/macrumors.xml", domains: [apple], tickers: [AAPL]}
+
+# Archives with full history (each document carries its own publication date, so they can be tested right away).
+# Maps every rule to `tickers` (an assumption you state up front) plus name matches in the text.
+archives:
+  - {name: bis_rules, kind: federal_register, agency: industry-and-security-bureau, types: [RULE], tickers: [NVDA, MU]}

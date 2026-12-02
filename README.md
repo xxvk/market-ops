@@ -1,6 +1,6 @@
 # market-ops
 
-[English](README.md) · [中文](README.zh-CN.md) · [Roadmap](ROADMAP.md) · [Guide](docs/GUIDE.md) · [Changelog](CHANGELOG.md)
+[English](README.md) · [中文](README.zh-CN.md) · [Roadmap](ROADMAP.md) · [Guide](docs/GUIDE.md) · [Sources](docs/SOURCES.md) · [Changelog](CHANGELOG.md) · [Handoff](HANDOFF.md)
 
 Research software for **public-information-driven market prediction**: public information spreads through the market and moves prices; each signal is weighted by **(source × domain × ticker)**, and **a weight is only trusted after it survives out-of-sample validation on history**. Stocks first (US, Japan, mainland China, Hong Kong), then futures, crypto and commodities. Free data sources only.
 
@@ -37,7 +37,7 @@ A sample of what a run produces: [docs/SAMPLE-SUMMARY.md](docs/SAMPLE-SUMMARY.md
 | `config/` | public example configs (watchlist, sources, tickers, Polymarket, FRED, IPOs) |
 | `private/` | **gitignored**: your real configs, database, reports, secrets |
 
-Signals so far: overnight gap, VIX change (close-to-close and next-day open-to-close), GDELT news tone, Polymarket probability changes, FRED yield and credit-spread changes, 8-K reaction size, IPO behaviour against the offer price, pre/post-market (collecting, not testable yet).
+Signals so far: overnight gap, VIX change and VIX term structure / VVIX / SKEW (close-to-close, and next-day open-to-close outside the US), GDELT news tone, Polymarket probability changes, FRED yield and credit-spread changes, 8-K reaction size, Wikipedia attention, document reactions (RSS feeds, Federal Register rules), IPO behaviour against the offer price, pre/post-market (collecting, not testable yet).
 
 ## Public examples, private values
 

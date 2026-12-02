@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased (after 0.1.0rc1)
+
+- **New sources**: RSS/Atom feed collector with first-seen timestamps and a `late` rule; Federal Register archive (BIS rules); Wikipedia pageviews; VIX term structure, VVIX and SKEW signals; text-to-ticker rules from watchlist aliases.
+- **Document scorecard** in SUMMARY.md (reaction size and drift per source and ticker, with FDR); Wikipedia attention test against absolute returns (non-directional, never written to the weights file).
+- `validate-all` now tests 319 hypotheses on the private watchlist; none validated. Asian `_oc` signals keep showing the same negative-IC pattern; Wikipedia attention has IC > 0 on 14 of 16 tickers but |t| <= 3.
+- **Exchange announcements**: cninfo (CN) and HKEXnews (HK) via `filings-sync` (full history, no key); EDINET (JP) adapter ready, waiting for the user's free API key. Date-only cninfo stamps get `known_at` 23:59 Beijing to avoid lookahead.
+- **Announcement event study** (`validation/filing_events.py`, in `validate-all`): per (source, announcement type) reaction size vs normal days, pooled across tickers with BH-FDR, magnitude only (no direction). Types: cninfo by title keywords, HKEX by its own category, EDINET by docTypeCode. Baseline = announcement-free sessions; dense types set aside; every row also shown with a trailing-vol control (regime test included).
+- **Perplexity research aid** (`pplx-ask`, `pplx-brief`) through the local `pwm` CLI with a quota guard; answers are `research` documents, never used by validation.
+- `known_at` column on `documents` (migrated automatically).
+- [docs/SOURCES.md](docs/SOURCES.md): the information-source catalog (A-G), judging criteria, verified facts and per-source status.
+- Pending your approval: X posts via the local free `x` CLI, Form 4, FINRA short data, TSMC monthly revenue and other 6-K filings (these need your SEC contact string, so they are not run by the assistant).
+
 ## 0.1.0rc1
 
 Goal of 0.1: define the three-dimensional weight (source x domain x ticker) and validate every weight out of sample. No trading logic.
@@ -20,7 +32,7 @@ Goal of 0.1: define the three-dimensional weight (source x domain x ticker) and 
 - GDELT news tone has never produced a real result (the free API rate-limited the development machine). Run `validate-all --with-news` on your own network.
 - `ticker_sensitivity` by domain is still hand-written placeholder; estimating it needs domain-tagged news.
 - Pre/post-market signal cannot be tested yet: Yahoo keeps no history, the collector must run for roughly a year (`collect --all-watchlist --market US`).
-- Only US stocks have a filings source (EDGAR). JP/CN/HK filings (EDINET, cninfo, HKEXnews) are not wired.
+- Filings: US (EDGAR), CN (cninfo) and HK (HKEXnews) are wired; JP (EDINET) needs the user's API key. No event study uses the CN/HK/JP filings yet.
 - Recency half-life and corroboration boost are untested placeholders (need minute-level news).
 - IPO offer prices and greenshoe facts come from news reports, not prospectuses.
 - Data comes from yfinance (unofficial, no SLA).

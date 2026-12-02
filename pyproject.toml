@@ -13,7 +13,7 @@ vec = ["sqlite-vec>=0.1.6"]
 market-ops = "cli.main:main"
 
 [tool.setuptools]
-packages = ["ingestion", "weighting", "validation", "aggregation", "cli", "execution", "storage"]
+packages = ["ingestion", "weighting", "validation", "aggregation", "cli", "execution", "storage", "portfolio"]
 
 [tool.setuptools.package-data]
 storage = ["schema.sql"]
