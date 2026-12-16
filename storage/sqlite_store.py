@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Iterable
 
 from storage import vectors
+from storage.company_events import CompanyEventsTable
+from storage.short_interest import ShortInterestTable
 from weighting.model import PRIVATE_DIR
 
 SCHEMA = Path(__file__).with_name("schema.sql")
@@ -24,7 +26,7 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-class SqliteStore:
+class SqliteStore(ShortInterestTable, CompanyEventsTable):
     def __init__(self, path: Path | str | None = None, use_vec: bool = True):
         self.path = Path(path) if path else default_db_path()
         if str(self.path) != ":memory:":
@@ -178,7 +180,8 @@ class SqliteStore:
 
     def stats(self) -> dict:
         tables = ("documents", "signals", "pm_markets", "pm_prices", "bars_intraday", "bars_daily", "filings",
-                  "news_daily", "macro_series", "reports")
+                  "news_daily", "macro_series", "short_interest", "earnings",
+                  "insider_trades", "reports")
         out = {t: self.conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
         if not self.has_vec:
             out["vectors"] = "n/a"

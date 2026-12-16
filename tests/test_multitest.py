@@ -22,6 +22,6 @@ def test_annotate_demands_fdr_not_just_t():
     rows.append({"folds": 3, "oos_ic": 0.2, "t_stat": 3.2})  # few folds: high p, must not validate
     rows.append({"folds": 0, "oos_ic": float("nan"), "t_stat": float("nan")})
     info = annotate(rows)
-    assert info["n_tests"] == 42 and info["n_validated"] == 1
+    assert info["n_tests"] == 41 and info["n_validated"] == 1
     assert rows[40]["validated"] and not rows[41]["validated"] and rows[42]["validated"] is False
     assert all(not r["validated"] for r in rows[:40])

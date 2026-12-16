@@ -70,3 +70,9 @@ def test_pure_noise_does_not_validate():
     r = run_x_calls(s, loader, LEX, "2026-01-01", "2026-12-01", {}, {"NVDA": "ai_compute"}, min_calls=5)
     assert r["scored"] > 100
     assert all(not (x.get("fdr_q", 1.0) < 0.05) for x in r["rows"])
+
+
+def test_binomial_survives_large_samples():
+    assert math.isclose(binom_sf(8, 10), 56 / 1024)
+    assert 0.0 <= binom_sf(9000, 17000) <= 1.0 and binom_sf(9000, 17000) < 1e-6  # 52.9 % hits of 17,000 is not luck
+    assert 0.4 < binom_sf(8500, 17000) < 0.6 and binom_sf(0, 5) == 1.0 and binom_sf(6, 5) == 0.0

@@ -51,7 +51,7 @@ def reaction_stats(ar: pd.Series, events: pd.DataFrame, min_n: int = 20) -> pd.D
                 "n": len(ev),
                 "mean_abs_ar": ev.mean(),
                 "baseline_abs_ar": base.mean(),
-                "ratio": ev.mean() / base.mean(),
+                "ratio": ev.mean() / base.mean() if base.mean() > 0 else float("nan"),
                 "t_stat": _welch(ev, base),
             }
         )

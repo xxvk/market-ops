@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import math
 
+from validation.walkforward import MIN_FOLDS
+
 
 def _betacf(a: float, b: float, x: float) -> float:
     tiny, qab, qap, qam = 1e-30, a + b, a + 1.0, a - 1.0
@@ -65,7 +67,7 @@ def annotate(rows: list[dict], alpha: float = 0.05, min_t: float = 3.0) -> dict:
     """Add p, bonferroni, fdr_q and `validated` to IC rows in place. Returns the test count and thresholds.
 
     validated = out-of-sample IC > 0, t >= min_t, and BH q < alpha across ALL tested rows."""
-    tested = [r for r in rows if r.get("folds", 0) >= 2 and r.get("t_stat") == r.get("t_stat")]
+    tested = [r for r in rows if r.get("folds", 0) >= MIN_FOLDS and r.get("t_stat") == r.get("t_stat")]
     p = [t_pvalue(r["t_stat"], r["folds"] - 1) for r in tested]
     q = bh_adjust(p)
     n = len(tested)

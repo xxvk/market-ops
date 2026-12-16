@@ -10,13 +10,16 @@ import yaml
 
 from weighting.model import config_path
 
-SUFFIX = {"US": (), "JP": (".T",), "CN": (".SS", ".SZ"), "HK": (".HK",)}
+SUFFIX = {"US": (), "JP": (".T",), "CN": (".SS", ".SZ"), "HK": (".HK",),
+          # markets that only turn up in posts of followed accounts
+          "EU": (".PA", ".DE", ".MI", ".AS"), "SE": (".ST",), "UK": (".L",), "TW": (".TW", ".TWO"), "AU": (".AX",), "CA": (".TO", ".V")}
 HISTORY = ("full", "short", "new")
 INSTRUMENTS = ("stock", "etf")
 
 
 # Fallback when the watchlist file has no `markets:` block; the file's own values win.
-DEFAULT_BENCHMARK = {"US": "SPY", "JP": "^N225", "CN": "510300.SS", "HK": "^HSI"}
+DEFAULT_BENCHMARK = {"US": "SPY", "JP": "^N225", "CN": "510300.SS", "HK": "^HSI", "EU": "^STOXX50E", "SE": "^OMX",
+                     "UK": "^FTSE", "TW": "^TWII", "AU": "^AXJO", "CA": "^GSPTSE"}
 
 
 def market_of(symbol: str) -> str:

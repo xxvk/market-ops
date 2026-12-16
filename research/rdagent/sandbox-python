@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stand-in for `python` when RD-Agent runs a generated factor (FACTOR_CoSTEER_python_bin).
+# env -i: no API keys or other secrets reach the generated code. SANDBOX_PYTHON picks the interpreter.
+HERE=$(cd "$(dirname "$0")" && pwd -P)
+WORK=$(cd "${SANDBOX_WORK:-$HOME/.cache/market-ops/work}" && pwd -P) || exit 97
+PY="${SANDBOX_PYTHON:-/opt/homebrew/Caskroom/miniforge/base/envs/rdagent4qlib/bin/python}"
+exec /usr/bin/env -i PATH=/usr/bin:/bin HOME="$WORK" LANG=en_US.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/sandbox-exec -D USER_HOME="$HOME" -D WORK="$WORK" -f "$HERE/factor.sb" "$PY" "$@"

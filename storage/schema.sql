@@ -69,3 +69,22 @@ CREATE TABLE IF NOT EXISTS macro_series (
   series TEXT NOT NULL, date TEXT NOT NULL, value REAL,
   PRIMARY KEY (series, date)
 );
+
+-- FINRA consolidated short interest, twice a month. `settlement` is NOT when it became public: see ingestion/finra.py.
+CREATE TABLE IF NOT EXISTS short_interest (
+  symbol TEXT NOT NULL, settlement TEXT NOT NULL,
+  shares REAL, previous REAL, adv REAL, days_to_cover REAL, change_pct REAL, split INTEGER,
+  PRIMARY KEY (symbol, settlement)
+);
+
+-- Earnings announcements (yfinance): `at` is the announcement instant in UTC; actual is NULL until reported.
+CREATE TABLE IF NOT EXISTS earnings (
+  symbol TEXT NOT NULL, at TEXT NOT NULL, eps_estimate REAL, eps_actual REAL, surprise_pct REAL,
+  PRIMARY KEY (symbol, at)
+);
+-- Insider transactions (Nasdaq). `date` is the date Nasdaq lists; treat it as public two business days later.
+CREATE TABLE IF NOT EXISTS insider_trades (
+  symbol TEXT NOT NULL, date TEXT NOT NULL, insider TEXT NOT NULL, relation TEXT, kind TEXT NOT NULL,
+  ownership TEXT, shares REAL NOT NULL, price REAL, held REAL,
+  PRIMARY KEY (symbol, date, insider, kind, shares, ownership)
+);

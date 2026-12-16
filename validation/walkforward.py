@@ -8,10 +8,21 @@ import pandas as pd
 from validation.ic import rank_ic
 
 
+# Fewer test windows than this and a t-statistic means nothing: two nearly equal fold ICs give a huge t
+# (seen live: 2 folds, t = 428). Such rows are "insufficient data", never tested and never given a prior.
+MIN_FOLDS = 5
+
+
+def fold_starts(n: int, train: int, test: int) -> range:
+    """Start rows of the walk-forward folds: train = [s, s+train), test = [s+train, s+train+test).
+    Proved in formal/Formal/Gate.lean: folds fit the data, training precedes testing, test windows never overlap."""
+    return range(0, n - train - test + 1, test)
+
+
 def walk_forward(sig: pd.Series, tgt: pd.Series, train: int = 250, test: int = 60) -> pd.DataFrame:
     df = pd.concat([sig, tgt], axis=1, keys=["s", "r"], sort=True).dropna()
     rows = []
-    for start in range(0, len(df) - train - test + 1, test):
+    for start in fold_starts(len(df), train, test):
         tr = df.iloc[start : start + train]
         te = df.iloc[start + train : start + train + test]
         rows.append(
@@ -38,6 +49,8 @@ def suggest_weight(summary: dict, min_t: float = 3.0, ic_full: float = 0.1) -> f
     """Heuristic prior in [0, 1]: zero unless out-of-sample IC is positive and t >= min_t.
 
     min_t is 3, not 2: many (signal x ticker) pairs are tested, so t=2 admits too many flukes."""
+    if summary.get("folds", 0) < MIN_FOLDS:
+        return 0.0
     ic, t = summary["oos_ic"], summary["t_stat"]
     if math.isnan(ic) or math.isnan(t) or ic <= 0 or abs(t) < min_t:
         return 0.0

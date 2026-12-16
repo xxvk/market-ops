@@ -1,0 +1,9 @@
+# Cashtag -> yfinance symbol, for names a followed account writes without (or with another) exchange suffix.
+# This is a small public example; the real table goes in private/config/x_symbols.yaml.
+#   aliases: applied to every cashtag before prices are fetched or calls are scored
+#   ignore : cashtags that are not a listed stock (indices, words, unlisted companies)
+aliases:
+  SOI: SOI.PA     # Soitec, Paris
+  IQE: IQE.L      # IQE, London
+  APPL: AAPL      # common typo
+ignore: [KOSPI, ME]

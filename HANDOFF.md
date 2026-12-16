@@ -1,6 +1,6 @@
 # HANDOFF: picking this project up on another machine
 
-Written at 0.1.0rc1, last updated 2026-12-02. Read this first, then [TODO/TODO-0.1.md](TODO/TODO-0.1.md) for open work, [docs/SOURCES.md](docs/SOURCES.md) for the information-source catalog (what each source is for, how it is judged, what is done and what is waiting) and [CHANGELOG.md](CHANGELOG.md) for what the RC covers. Real names, account ids and notes that must not be public are in `private/HANDOFF-PRIVATE.md` (gitignored, synced by iCloud only).
+Written at 0.1.0rc1, last updated 2026-12-16. Read this first (agents: `AGENTS.md` and `docs/DATA.md` describe the data), then [TODO/TODO-0.1.md](TODO/TODO-0.1.md) for open work, [docs/SOURCES.md](docs/SOURCES.md) for the information-source catalog (what each source is for, how it is judged, what is done and what is waiting) and [CHANGELOG.md](CHANGELOG.md) for what the RC covers. Real names, account ids and notes that must not be public are in `private/HANDOFF-PRIVATE.md` (gitignored, synced by iCloud only).
 
 ## 1. Two ways to continue
 
@@ -20,7 +20,7 @@ With B you can run everything on the public examples (`docs/SAMPLE-SUMMARY.md` s
    rm -rf .venv && python3 -m venv .venv && .venv/bin/pip install -e ".[dev,vec]"
    ```
    Python 3.10+ (developed on 3.14, CI on 3.12). If `sqlite-vec` cannot load on your Python the code falls back to no vectors; nothing else needs it.
-3. **Run the tests**: `.venv/bin/python -m pytest -q` (offline; expect all green, one skip without `private/`).
+3. **Run the tests**: `.venv/bin/python -m pytest -q` (offline; expect all green. Some tests skip: the Lean ones until `cd formal && lake build`, the RD-Agent ones without macOS and the `rdagent4qlib` conda env, and private-config cases without `private/`. On 2026-12-16: 188 passed, 9 skipped).
 4. **Check the private folder** (mode A): `ls private/config private/data` should show `watchlist.yaml`, `weights.generated.yaml`, `market-ops.db`. If files show as iCloud placeholders (a cloud icon, `.icloud`), right-click the folder in Finder and choose *Download Now*; "Optimize Mac Storage" can evict them.
 5. **Environment**: `export MARKET_OPS_SEC_UA="Your Name you@example.com"` (SEC requires a contact; only `edgar` needs it). Secrets, if any, go in `private/.env` (template: `private/.env.example`).
 6. **Smoke test**:
@@ -33,8 +33,8 @@ With B you can run everything on the public examples (`docs/SAMPLE-SUMMARY.md` s
 
 ## 3. State of the project
 
-- **Version 0.1.0rc1.** The weight model, walk-forward validation with FDR control, watchlist, SQLite store, `validate-all`, IPO study and minute collector exist and are tested (127 tests, offline).
-- **Result so far: nothing is validated.** The latest `validate-all` ran 424 hypotheses and 0 pass (about 21 false positives are expected by chance at p<.05); every weight is a placeholder. That is a legitimate outcome of a strict test, not a bug. Do not "fix" it by loosening thresholds.
+- **Version 0.1.0rc1.** The weight model, walk-forward validation with FDR control, watchlist, SQLite store, `validate-all`, IPO study and minute collector exist and are tested (188 passed and 9 skipped on 2026-12-16, offline).
+- **Result so far: nothing is validated.** The `validate-all` of 2026-12-02 ran 424 hypotheses and 0 pass (about 21 false positives are expected by chance at p<.05); every weight is a placeholder. That is a legitimate outcome of a strict test, not a bug. Do not "fix" it by loosening thresholds.
 - **Open in 0.1**: GDELT news tone never returned a real result (rate limit); per-domain ticker sensitivity needs domain-tagged news; pre/post-market data is still accumulating. Details in `TODO/TODO-0.1.md`.
 - **Next stages**: see [ROADMAP.md](ROADMAP.md) (0.2 local pipeline, 0.3 UI, 0.4 refinement, 0.5 Cloudflare API, 0.6 AI-native UI).
 
@@ -44,6 +44,15 @@ With B you can run everything on the public examples (`docs/SAMPLE-SUMMARY.md` s
 - **Announcement event study** (`validation/filing_events.py`, wired into `validate-all` and `SUMMARY.md`): per (source, type), does the 2-day market-adjusted move exceed a normal day? Magnitude only, BH-FDR across all rows, plus a trailing-volatility control. Findings so far: quarterly/interim/final results (HK), quarterly reports (JP) and some CN types move prices more than a normal day under both tests; buybacks and several misc types lose significance once volatility is controlled. This does **not** feed any weight (no direction, correlated same-day events make the t optimistic).
 - **Perplexity helper** (`ingestion/pplx*.py`, `cli/pplx_cmds.py`, `config/pplx.yaml`): optional, needs the local `pwm` CLI and a Perplexity Pro login. Guarded by a fail-closed quota budget (per-run, per-day, per-week caps and a reserve floor, ledger in `private/data/pplx_ledger.jsonl`). Its answers are stored as `kind="research"` and are **never** read by validation or weights until a hypothesis is registered. Skip it if you do not use Perplexity.
 - **EDINET key**: required for Japan only. Lookup order is env `MARKET_OPS_EDINET_KEY`, then macOS Keychain item `market-ops-edinet-key`, then `private/.env`. Get your own key from the EDINET API site; never commit it.
+
+### Earnings surprise: reaction yes, drift no (2026-12)
+
+`earnings-study` (`validation/earnings_study.py`, `validation/earnings_drift.py`) runs on the research universe, with the sign fixed in advance (a beat goes up, a miss goes down).
+
+- **Reaction:** surprise and the 2-day market-adjusted return move together (rank IC about +0.22, more than 17,000 events, holds in both halves of the period).
+- **Drift: not found.** 17,810 reports, 525 symbols, horizons of 5 and 20 trading days from close(d+1), weekly cross-sectional rank IC with a Newey-West t, BH-FDR: nothing is significant (smallest q 0.49). A pooled t would have shown 2.46 at 20 days; clustering by week gives 1.55.
+- **So** in this universe the surprise is priced on the day; it is not something to trade afterwards.
+- **Limits:** large caps only (S&P 500 and Nasdaq-100 since 2018); the user's own names have too few reports per week to be tested this way; yfinance estimates are recorded after the fact; nothing is written to the weights file.
 
 ### Adding information sources
 
@@ -59,6 +68,7 @@ The catalog in [docs/SOURCES.md](docs/SOURCES.md) (sections A-G, with statuses) 
 | `polymarket-sync` | refreshes open prediction markets | before a validation run |
 | `.venv/bin/python -m cli.main feeds-sync` | RSS keeps only the latest items; items first seen late are `late` and unusable; Wikipedia and Federal Register are incremental | at least daily |
 | `.venv/bin/python -m cli.main filings-sync --days 3` | exchange announcements: add new ones daily (use `--since YYYY-MM-DD` to backfill; JP needs the EDINET key) | daily |
+| `.venv/bin/python -m cli.main update` | refreshes every market-data source (replaces running the syncs one by one) | daily or before a validation run |
 | commit, push, tag | the project rules forbid agents from doing it | when you decide |
 
 ## 5. Things that already bit us
@@ -76,6 +86,7 @@ The catalog in [docs/SOURCES.md](docs/SOURCES.md) (sections A-G, with statuses) 
 - **HKEXnews** needs `lang=EN` (not `E`), and a busy window returns `hasNextRow`: the code splits the window and retries.
 - **Event-study baseline**: comparing against all sessions made strong events inflate the baseline; the baseline is announcement-free sessions, and tickers with too little baseline (new listings, or a type announced on >40% of sessions) are set aside as "dense".
 - **Perplexity quota is a weekly rolling quota** (not monthly, not daily); the counter has been seen recovering sooner than 7 days, so the real window is unverified. `pwm usage` has no JSON output, so the table is regex-parsed.
+- **Bad Hong Kong closes from Yahoo** are patched from the hand-downloaded Stooq archive when validation reads prices (`ingestion/stooq_patch.py`; rules in `docs/GUIDE.md`). The database keeps the Yahoo values, `research-export` reads them unpatched, and the archive only updates when you download it again. Replaying an older run can differ slightly on the patched names.
 - **Reports name the real watchlist**, so they default to `private/reports/`. Publish a sample with `validate-all --report-dir <dir>` from a clean private dir.
 
 ## 6. Decisions and why (so nobody re-litigates them)
@@ -112,6 +123,7 @@ The catalog in [docs/SOURCES.md](docs/SOURCES.md) (sections A-G, with statuses) 
 .venv/bin/python -m cli.main polymarket-sync [--refresh]
 .venv/bin/python -m cli.main edgar NVDA AAPL                      # needs MARKET_OPS_SEC_UA
 .venv/bin/python -m cli.main ipo                                  # IPO event study
+.venv/bin/python -m cli.main earnings-study                       # earnings reaction and drift (run events-sync first)
 .venv/bin/python -m cli.main filings-sync [--market CN|HK|JP] [--only SYMBOL] [--days N | --since DATE]
 .venv/bin/python -m cli.main pplx-usage                           # Perplexity quota (needs pwm)
 .venv/bin/python -m cli.main pplx-brief --market US --dry-run     # batched daily brief; drop --dry-run to spend quota
@@ -119,6 +131,14 @@ The catalog in [docs/SOURCES.md](docs/SOURCES.md) (sections A-G, with statuses) 
 .venv/bin/python -m cli.main db                                   # row counts
 .venv/bin/python scripts/check_lines.py && .venv/bin/python -m pytest -q
 ```
+
+## Auto research and the formal core (2026-12-14)
+
+See `docs/GUIDE.md` ("Auto research", "Verified core"). State: **our own `autoresearch` loop is the main proposer; first RD-Agent loop done** (15 factor scripts, 1 candidate that is not validated); the backtest step was fixed afterwards and has not been rerun inside a full loop. Ollama runs as a background service (`brew services`), stop it with `brew services stop ollama` if unwanted. Heavy files live outside iCloud in `~/.cache/market-ops` and in conda/elan folders, so a new Mac has to set them up again; nothing of the research state other than `private/research/` travels with the repo. The 32 GB Mac mini is a candidate for the long runs once the first run works here.
+
+## Toolchain and research data on a new Mac
+
+Lean comes from `elan` (Homebrew `elan-init`, or the Mac app catalog); the project pins its version in `formal/lean-toolchain`. The research universe database (`private/data/universe.db`) travels with iCloud; only the working export outside iCloud has to be rebuilt with `research-export`. As with the main database, never open it from two machines at once.
 
 ## 9. Not verified
 

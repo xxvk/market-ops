@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from validation.data import load_daily
+from validation.data import default_end, load_daily
 from validation.pipeline import REPORT_DIR, Loader
 from weighting.model import config_path
 from weighting.watchlist import load_watchlist
@@ -58,7 +58,8 @@ def ipo_profile(px: pd.DataFrame, offer: float, bench: pd.Series | None = None, 
 
 
 def run_ipo_study(start_pad_days: int = 0, loader: Loader | None = None, path: Path | None = None,
-                  end: str = "2026-12-01") -> list[dict]:
+                  end: str | None = None) -> list[dict]:
+    end = end or default_end()
     cfg = yaml.safe_load((path or config_path("ipos.yaml")).read_text())["ipos"]
     markets = load_watchlist().markets
     loader = loader or (lambda s, a, b: load_daily(s, a, b, adjust=False))

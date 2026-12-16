@@ -44,7 +44,7 @@ Verification mark: **✔** checked online when this was written · **◐** from 
 |---|---|---|---|---|
 | B1 | SEC Form 4 insider trades | US stocks | EDGAR, bulk datasets ◐ | **code-pending** (SEC contact) |
 | B2 | 13F holdings, 13D/G | stocks; future cross-holding weights | EDGAR ◐ | pending |
-| B3 | FINRA short interest and daily short volume | stocks | FINRA files ◐ (daily files are large) | pending |
+| B3 | FINRA short interest and daily short volume | stocks | public API, no key ✔ | short interest **done** (`ingestion/finra.py`); daily short volume pending |
 | B4 | Congress STOCK Act disclosures | tech, defence | House/Senate sites ◐ | pending |
 | B5 | CFTC COT, AAII survey, CBOE put/call | market sentiment | free ◐ | pending |
 | B6 | VIX term structure, VVIX, SKEW | whole market | yfinance index symbols ✔ | **done** (`config/market_signals.yaml`) |

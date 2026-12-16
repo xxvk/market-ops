@@ -13,6 +13,7 @@ import re
 
 import pandas as pd
 
+from ingestion.x_symbols import load as load_symbols, resolve
 from storage.base import Store
 from validation.doc_events import DEFAULT_CLOSE, DEFAULT_TZ, event_day
 from validation.event_study import abnormal_2day
@@ -34,8 +35,15 @@ def direction(text: str, lex: dict) -> int:
 
 
 def binom_sf(k: int, n: int, p: float = 0.5) -> float:
-    """P(X >= k) for X ~ Binomial(n, p), exact."""
-    return sum(math.comb(n, i) * p**i * (1 - p) ** (n - i) for i in range(k, n + 1))
+    """P(X >= k) for X ~ Binomial(n, p), exact. Summed in log space, so n in the tens of thousands does not overflow."""
+    if k <= 0:
+        return 1.0
+    if k > n:
+        return 0.0
+    lg = lambda i: math.lgamma(n + 1) - math.lgamma(i + 1) - math.lgamma(n - i + 1) + i * math.log(p) + (n - i) * math.log(1 - p)
+    logs = [lg(i) for i in range(k, n + 1)]
+    top = max(logs)
+    return min(1.0, math.exp(top) * sum(math.exp(x - top) for x in logs))
 
 
 def wilson(k: int, n: int, z: float = 1.645) -> tuple[float, float]:
@@ -48,7 +56,8 @@ def wilson(k: int, n: int, z: float = 1.645) -> tuple[float, float]:
     return mid - half, mid + half
 
 
-def extract_calls(docs: list[dict], lex: dict, time_field: str = "published_at") -> tuple[list[dict], dict]:
+def extract_calls(docs: list[dict], lex: dict, time_field: str = "published_at",
+                  symbols: tuple[dict, set] = ({}, set())) -> tuple[list[dict], dict]:
     """One call per (ticker, direction, time) from posts that name <= max_tickers symbols and have a clear direction."""
     calls, skipped = [], {"no_direction": 0, "list_post": 0}
     for d in docs:
@@ -62,7 +71,8 @@ def extract_calls(docs: list[dict], lex: dict, time_field: str = "published_at")
         if sign == 0:
             skipped["no_direction"] += 1
             continue
-        calls += [{"ticker": t, "sign": sign, "at": d[time_field], "source": d["source"]} for t in tickers]
+        named = [resolve(t, *symbols) for t in tickers]  # suffixes and typos fixed, non-stocks dropped
+        calls += [{"ticker": t, "sign": sign, "at": d[time_field], "source": d["source"]} for t in named if t]
     return calls, skipped
 
 
@@ -126,7 +136,7 @@ def run_x_calls(store: Store, loader: Loader, lex: dict, start: str, end: str, m
          "AND kind IN ('tweet','late')" + (" AND source=?" if source else "") + " ORDER BY known_at")
     keys = ("source", "title", "snippet", "published_at", "known_at", "tickers")
     docs = [dict(zip(keys, r)) for r in store.conn.execute(q, (source,) if source else ())]
-    calls, skipped = extract_calls(docs, lex, time_field)
+    calls, skipped = extract_calls(docs, lex, time_field, load_symbols())
     scored = score_calls(calls, loader, start, end, markets, domain_of)
     return {"posts": len(docs), "calls": len(calls), "scored": len(scored), "skipped": skipped,
             "rows": summarize(scored, min_calls, prior)}

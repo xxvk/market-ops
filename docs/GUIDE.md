@@ -111,3 +111,49 @@ Text is mapped to tickers by plain rules only: the watchlist `aliases` and `gdel
 ## Market-wide index signals
 
 `config/market_signals.yaml` defines VIX term structure (VIX/VIX3M), VIX9D/VIX, VVIX and SKEW. Each is the one-day change of an index series, sign fixed in advance (rising stress is bearish), tested against every watchlist symbol: close-to-close in the US, next-day open-to-close elsewhere (suffix `_oc`), for the same reason as `vix_oc`.
+
+## Updating data, reproducing a run
+
+`market-ops update [--skip ...]` refreshes daily bars (window end = today UTC, so an unfinished session is never stored), FRED, 1m bars, feeds, filings and Polymarket, and prints the newest date per source. `validate-all` writes a manifest next to its report; `market-ops replay <manifest>` reruns from the database only and names whatever differs (code, configs, data, result).
+
+## Auto research (RD-Agent, native macOS)
+
+1. `research-export`: anonymised US prices (S001..), nothing from the sealed holdout (2026-12-15 on) -> `~/.cache/market-ops/work` (outside iCloud). The symbol map stays in `private/research/`.
+2. `research-run [--loops N]`: RD-Agent `fin_factor` in conda (`rdagent`, backtest env `rdagent4qlib`), DeepSeek `deepseek-flash`, local embeddings through Ollama `bge-m3`. Refuses DeepSeek peak hours; stops at $5 a run and $100 a month (balance checked every 30 s). Needs `DEEPSEEK_API_KEY` in the shell.
+3. `research-eval`: our evaluator, not RD-Agent's backtest: lookahead check by truncating the data, daily cross-sectional rank IC over 60-day windows, sign read from the warm-up only, Bonferroni over the ledger's family size. Results go to `private/research/ledger.jsonl`.
+
+Generated factor code runs through `research/rdagent/sandbox-python` (macOS `sandbox-exec`: no network, home directory unreadable except the workspace, clean environment, no keychain).
+
+Setup on a new Mac: `brew install --cask miniforge && brew install coreutils libomp`; clone RD-Agent at commit `484776c` to `~/.cache/market-ops/RD-Agent`; `conda create -n rdagent python=3.11` + `pip install -e .`; `conda create -n rdagent4qlib python=3.10` + qlib commit `2fb9380b` + `catboost xgboost tables torch`; run the two installs one after the other (parallel installs corrupt conda's cache); Ollama with `bge-m3`. In the `rdagent` env pin `pip install 'pandas<3'` (RD-Agent's pandarallel does not support pandas 3). `MLFLOW_ALLOW_FILE_STORE=true` is set by `research-run`: newer MLflow otherwise fails the backtest step. A DeepSeek account topped up in CNY still lists a USD wallet at 0.00; the spend guard adds up all wallets.
+
+## Our own autoresearch loop
+
+`autoresearch [--iterations N]`: DeepSeek writes one factor script at a time; the sandbox runs it; our evaluator scores it on the **development window (before 2024)**, which is all the proposer ever sees. The best three dev survivors (t >= 2) are run once on the **confirmation window (2024 on)** and judged with the ledger's family size; those results are never fed back. Confirmed or not, their code is kept in `private/research/factors/`. Same spend guard as `research-run`. RD-Agent remains a second proposer (`research-run` + `research-eval`); its own backtest is not used to accept anything.
+
+Note that the confirmation window is spent a little each time: after many runs it is no longer fresh, and only data after 2026-12-15 is truly unseen.
+
+## Research universe and core names
+
+`universe-update` fetches the S&P 500 (with each company's date added) and Nasdaq-100 members and their daily prices into `private/data/universe.db` (synced by iCloud, not committed, about 100 MB). `research-export` then uses members plus the **core** names (your holdings in `private/config/holdings.yaml`; the US watchlist while that is empty); `--narrow` keeps only the watchlist. The large universe is for finding factors; confirmation also prints `core ic`, the same factor on your core names only (informational: too few names to decide anything). The proposer never learns which codes are core. Survivorship: today's members only, so results are optimistic.
+
+Posts of a followed account are scored on the names they mention, not on this universe.
+
+## Stooq archives (hand-downloaded)
+
+Stooq's bulk daily archives (`d_us_txt`, `d_jp_txt`, `d_hk_txt` at https://stooq.com/db/h/) sit behind a browser check, so download them yourself and drop the zips into `private/data/stooq/` (gitignored, synced by iCloud). `market-ops stooq-check` reads them in place and compares daily returns with our prices; it reports symbols that disagree on more than 2 % of days. Kept apart from validation data (different adjustment). Unpacked folders work too: keep the `daily/`, `hourly/` and `5 min/` folders as they are (same file names, indexed separately). Intraday times are Warsaw time and are read as the UTC end of the bar. Hourly history starts 2024-08 and 5-minute 2026-07 (rolling windows: a newer download may no longer contain the oldest bars); intraday volume sums to only 65-90 % of the daily figure. `daily/macro` figures are dated by period, not release: read them with `ingestion.stooq.macro`, which adds a release lag. One exception to keeping them apart: a bad Hong Kong close (ours unchanged while Stooq moved more than 3 %, or a large one-day disagreement that reverses the next day) is replaced by Stooq's return when prices are read for validation; the database is not rewritten. First run (2026-12-14): 539 symbols compared, typical daily-return difference 0.0004 %, none above 2 % of days off; CN and HK names were not in the downloaded US/JP packages.
+
+## Short interest (FINRA)
+
+`short-sync` fetches FINRA's consolidated short interest (public API, no key, twice a month from late 2017) for the S&P 500 / Nasdaq-100 members and the US names you follow; `update` includes it. `short-test`, and `validate-all`, check two signals across stocks each publication: a rise in shares short and a rise in days-to-cover, both fixed in advance as bearish. A figure is used only from the 10th business day after its settlement date (FINRA publishes on the 7th or 8th); using the settlement date would be lookahead. Rows never enter the weights file (they are not per-stock).
+
+## Company events
+
+`events-sync [SYMBOL ...]` (also part of `update`) stores, for the core and followed US stocks, earnings announcements with estimate, actual, surprise and the next date (Yahoo, many years) and insider transactions (Nasdaq, about two years). Neither needs a key or contact address. `earnings-study` tests the earnings reaction and the drift after it (results in `HANDOFF.md`); insider transactions are collected, not yet tested.
+
+## Qlib benchmark
+
+`qlib-bench`: LightGBM on Alpha158 features plus 5-day reversal and 20-day momentum, test period 2024 on. It prints Qlib's daily rank IC next to ours (an independent check of the evaluator; they agreed to 4 decimals on the first run). A proposed factor that does not beat plain reversal adds nothing.
+
+## Verified core (Lean 4)
+
+`formal/` defines the gate (`passes`), the walk-forward window starts, the event day used by the event studies, the corroboration boost, score aggregation, BH adjustment and next-session placement, proves their properties (plus the decay formula over the reals), and compiles them into a small program. Proved about the gate: a lookahead or fewer than 5 folds never passes, and trying more hypotheses never turns a failure into a pass; about the windows: they fit the data, training precedes testing and test windows never overlap. CI builds it, refuses `sorry`, and requires the differential tests (`MARKET_OPS_REQUIRE_LEAN`). Not proved: the IC and t-statistic arithmetic itself, and that every caller uses these functions correctly. `tests/test_lean_model.py` feeds it and the Python the same random inputs; `tests/test_properties.py` checks the same statements on the Python with Hypothesis. Proofs are about the Lean model; the differential test is the link to the code. Build: install elan (`brew install elan-init`, or the `elan-init` entry of your Mac app catalog), then `cd formal && lake exe cache get && lake build` (`formal/.lake` should be a link to a folder outside iCloud; Mathlib is several GB).

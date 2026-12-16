@@ -4,14 +4,24 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from cli.auto_cmds import autoresearch, qlib_bench
 from cli.collect_cmds import collect, watchlist, watchlist_symbols
 from cli.core_cmds import ipo, run, validate
 from cli.data_cmds import db, edgar, news, pm_sync, polymarket
+from cli.earnings_cmds import earnings_study_cmd
+from cli.events_cmds import events_sync
 from cli.feeds_cmds import feeds_sync
 from cli.filings_cmds import filings_sync
 from cli.parser import build_parser
 from cli.pplx_cmds import pplx_ask, pplx_brief, pplx_usage
+from cli.replay_cmds import replay
+from cli.mentions_cmds import mentions_update
+from cli.short_cmds import short_sync, short_test
+from cli.data_status_cmds import data_status
+from cli.stooq_cmds import stooq_check
+from cli.research_cmds import research_eval, research_export, research_run, universe_update
 from cli.portfolio_cmds import exposure_cmd
+from cli.update_cmds import update
 from cli.validate_all import validate_all
 from cli.x_cmds import x_backfill, x_score, x_sync
 
@@ -21,6 +31,34 @@ def main() -> None:
     args = p.parse_args()
     if args.cmd == "filings-sync":
         filings_sync(args.market, args.only, args.days, args.since)
+    elif args.cmd == "research-export":
+        research_export(args.narrow)
+    elif args.cmd == "universe-update":
+        universe_update()
+    elif args.cmd == "research-run":
+        research_run(args.loops, args.allow_peak)
+    elif args.cmd == "research-eval":
+        research_eval()
+    elif args.cmd == "autoresearch":
+        autoresearch(args.iterations, args.allow_peak)
+    elif args.cmd == "qlib-bench":
+        qlib_bench()
+    elif args.cmd == "mentions-update":
+        mentions_update(args.min_posts)
+    elif args.cmd == "events-sync":
+        events_sync([x.upper() for x in args.symbols] or None)
+    elif args.cmd == "earnings-study":
+        earnings_study_cmd(args.start, args.end)
+    elif args.cmd == "short-sync":
+        short_sync()
+    elif args.cmd == "short-test":
+        short_test()
+    elif args.cmd == "stooq-check":
+        stooq_check()
+    elif args.cmd == "replay":
+        replay(Path(args.manifest))
+    elif args.cmd == "update":
+        update(tuple(args.skip))
     elif args.cmd == "pplx-usage":
         pplx_usage()
     elif args.cmd == "pplx-ask":
@@ -48,6 +86,8 @@ def main() -> None:
         watchlist(args.market and args.market.upper(), args.domain)
     elif args.cmd == "polymarket-sync":
         pm_sync(args.refresh)
+    elif args.cmd == "data-status":
+        data_status()
     elif args.cmd == "db":
         db()
     elif args.cmd == "polymarket":

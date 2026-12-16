@@ -114,3 +114,38 @@ def test_archive_tables_roundtrip():
     s.add_macro("DGS10", [("2024-01-02", 3.95), ("2024-01-03", 3.91)])
     st = s.stats()
     assert st["filings"] == 1 and st["news_daily"] == 1 and s.macro("DGS10")[1] == ("2024-01-03", 3.91)
+
+
+def test_one_delisted_market_does_not_abort_the_sync(tmp_path):
+    from ingestion.polymarket import SEARCH_URL
+    from ingestion.polymarket_sync import sync_query
+    from tests.test_polymarket import _world
+
+    _, get = _world(True, n=20, n_markets=3)
+
+    def flaky(url, params):
+        if url != SEARCH_URL and params["token_id"] == "tok1":
+            raise RuntimeError("410 Client Error: Gone")
+        return get(url, params)
+
+    s = SqliteStore(":memory:", use_vec=False)
+    assert sync_query(s, "q", flaky, tmp_path) == (3, 40) and s.stats()["pm_markets"] == 2
+
+
+def test_a_dead_price_endpoint_is_an_error_not_a_quiet_success(tmp_path):
+    from ingestion.polymarket import SEARCH_URL
+    from ingestion.polymarket_sync import sync_query
+    from tests.test_polymarket import _world
+
+    _, get = _world(True, n=20, n_markets=2)
+
+    def dead(url, params):
+        if url == SEARCH_URL:
+            data = get(url, params)
+            for m in data["events"][0]["markets"]:
+                m["closed"] = False
+            return data
+        raise RuntimeError("410 Client Error: Gone")
+
+    with pytest.raises(RuntimeError, match="every open market"):
+        sync_query(SqliteStore(":memory:", use_vec=False), "q", dead, tmp_path, refresh=True)

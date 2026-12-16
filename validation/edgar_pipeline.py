@@ -32,8 +32,12 @@ def run_edgar_study(
         if sym not in benches:
             benches[sym] = loader(sym, start, end)
         bench = benches[sym]
-        px = loader(ticker, start, end)
-        filings = list_8k(ticker, fetch, start)
+        try:
+            px = loader(ticker, start, end)
+            filings = list_8k(ticker, fetch, start)
+        except Exception as e:  # not in SEC's ticker map, no price data, or a refused request: skip that one
+            print(f"edgar: {ticker} skipped ({type(e).__name__}: {str(e)[:80]})")
+            continue
         filings = filings[filings["filing_date"] <= pd.Timestamp(end)]
         if store is not None:  # archival copy so the filing list survives a cache clean or a new machine
             store.add_filings(ticker, [(d.date().isoformat(), "8-K", i) for d, items in zip(filings["filing_date"], filings["items"])

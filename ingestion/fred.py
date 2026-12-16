@@ -38,9 +38,10 @@ def http_getter(min_interval: float = 0.6, retries: int = 4) -> Getter:
     return get
 
 
-def series(series_id: str, get: Getter, cache_dir: Path = CACHE_DIR, refresh: bool = False, store=None,
+def series(series_id: str, get: Getter, cache_dir: Path | None = None, refresh: bool = False, store=None,
            since: str = "2015-01-01") -> pd.Series:
     """Daily observations indexed by observation date; FRED's missing days ('.' or blank) are dropped."""
+    cache_dir = cache_dir or CACHE_DIR  # resolved at call time, so tests can redirect it
     path = cache_dir / f"{series_id}.csv"
     if path.exists() and not refresh:
         text = path.read_text()

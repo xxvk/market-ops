@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 
+from validation.walkforward import MIN_FOLDS
 from weighting.watchlist import Watchlist
 
 
@@ -23,7 +24,7 @@ def ic_rows(price: list[dict], polymarket: list[dict], news: list[dict], wl: Wat
         tests.append({"family": "polymarket", "signal": f"pm_{r['signal']}", "source": "polymarket", "ticker": r["target"],
                       "market": "US" if "." not in r["target"] else "-", "domains": ["macro"], "note": "",
                       **{k: r[k] for k in ("folds", "oos_ic", "t_stat", "hit_rate", "suggested_prior")}})
-    families = {"fred": "fred", "wikipedia": "wiki"}
+    families = {"fred": "fred", "wikipedia": "wiki", "finra": "short"}
     for r in news + (fred or []) + (wiki or []):
         e = meta.get(r["ticker"])
         tests.append({"family": families.get(r["source"], "news"), "directional": r.get("directional", True),
@@ -34,7 +35,7 @@ def ic_rows(price: list[dict], polymarket: list[dict], news: list[dict], wl: Wat
 
 
 def _valid(r: dict) -> bool:
-    return r.get("folds", 0) >= 2 and r.get("t_stat") == r.get("t_stat")
+    return r.get("folds", 0) >= MIN_FOLDS and r.get("t_stat") == r.get("t_stat")
 
 
 def group_table(tests: list[dict], key) -> list[dict]:
@@ -68,7 +69,7 @@ def verdicts(tests: list[dict], meta: dict) -> list[list]:
         ok = [r for r in rs if _valid(r)]
         val = [r for r in rs if r.get("validated")]
         if not ok:
-            verdict = "insufficient data (fewer than 2 folds)"
+            verdict = f"insufficient data (fewer than {MIN_FOLDS} folds)"
         elif val:
             verdict = f"VALIDATED on {len(val)}/{len(ok)}: " + ", ".join(r["ticker"] for r in val[:5])
         else:
@@ -77,7 +78,7 @@ def verdicts(tests: list[dict], meta: dict) -> list[list]:
         rows.append([sig, len(rs), len(ok), f"{sum(r['oos_ic'] > 0 for r in ok)}/{len(ok)}",
                      sum(abs(r["t_stat"]) >= 3 for r in ok), verdict])
     for name, key in (("news tone (GDELT)", "news"), ("FRED macro", "fred"), ("Polymarket", "polymarket"),
-                      ("Wikipedia attention", "wiki")):
+                      ("Wikipedia attention", "wiki"), ("Short interest (FINRA)", "short")):
         if meta.get(key, "run") != "run" and not any(r["family"] == key for r in tests):
             rows.append([name, 0, 0, "-", 0, meta[key]])
     if meta.get("extended"):
@@ -86,7 +87,7 @@ def verdicts(tests: list[dict], meta: dict) -> list[list]:
 
 
 def render(tests: list[dict], diag: list[dict], info: dict, edgar: list[dict], meta: dict, docs: list[dict] | None = None,
-           filings: dict | None = None) -> str:
+           filings: dict | None = None, earnings: dict | None = None) -> str:
     ok = sorted((r for r in tests if _valid(r)), key=lambda r: -abs(r["t_stat"]))
     f = lambda x, d=3: "-" if x != x else f"{x:.{d}f}"
     out = [f"# market-ops validation summary", "",
@@ -144,8 +145,19 @@ def render(tests: list[dict], diag: list[dict], info: dict, edgar: list[dict], m
                     ["source", "type", "events", "ratio vs normal", "t", "FDR q", "ratio, vol-controlled", "FDR q (vol)"]), "",
                 "`vol-controlled` divides each event's |AR| by the ticker's trailing 60-session vol first; a result that survives "
                 "only without it may be a calm-or-stormy-period effect.", ""]
+    if earnings and earnings.get("rows"):
+        rows = [r for r in earnings["rows"] if r["tested"]]
+        out += ["## Earnings surprise: does a beat lift the price and a miss sink it? (sign fixed in advance)", "",
+                f"{earnings['n_events']} reports of {earnings['n_symbols']} names; {earnings['n_tests']} groups with at least "
+                f"{earnings['min_events']} events are tested, BH-FDR across them. `IC` = rank correlation of the surprise with the "
+                "market-adjusted close(d-1) to close(d+1) return; `hit` = share of reports where the price moved the way the "
+                "surprise pointed. Reports cluster in earnings season, so read t as a screen. A negative result is reported, "
+                "never flipped.", "",
+                _md([[f"{r['group']}:{r['key']}", r["n"], f(r["ic"], 3), f(r["t"], 1), f(r["fdr_q"], 3), f(r["hit_rate"], 2),
+                      f(r["fdr_q_hit"], 3), f"{r['spread']:+.2%}"] for r in rows],
+                     ["group", "events", "IC", "t", "FDR q", "hit", "FDR q (hit)", "beat minus miss"]), ""]
     out += ["## Not covered in this run", "",
-            "- GDELT news tone: " + meta["news"], "- FRED macro: " + meta.get("fred", "n/a"), "- EDGAR: " + meta["edgar"],
+            "- Earnings: " + meta.get("earnings", "n/a"), "- GDELT news tone: " + meta["news"], "- FRED macro: " + meta.get("fred", "n/a"), "- EDGAR: " + meta["edgar"],
             "- Pre/post-market signal: " + meta.get("extended", "n/a"),
             "- Recency half-life and corroboration boost are untested placeholders (need minute-level news).",
             "- ticker_sensitivity by domain needs domain-tagged news; not estimable from prices alone."]

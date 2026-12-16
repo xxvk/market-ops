@@ -1,5 +1,8 @@
 name: test
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -8,8 +11,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev,vec]"
-      - name: Line-count gate (AGENTS.md: > 300 lines fails)
+      - run: pip install -e ".[dev,vec,research]"
+      - name: No unfinished proofs (`sorry` only warns, so check for it)
+        run: "! grep -rnwE 'sorry|admit|axiom' formal/Formal formal/Main.lean"
+      - name: Build the Lean model and check its proofs
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal
+      - name: "Line-count gate (AGENTS.md: > 300 lines fails)"
         run: python scripts/check_lines.py
-      - name: Tests (offline; network and private-config cases skip themselves)
+      - name: "Tests (offline; network and private-config cases skip themselves)"
         run: python -m pytest -q
+        env:
+          MARKET_OPS_REQUIRE_LEAN: "1"   # the differential tests must run here, not skip

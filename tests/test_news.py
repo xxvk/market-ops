@@ -57,3 +57,22 @@ def test_news_tone_is_archived_when_a_store_is_given(tmp_path):
     run_news_validation({"FAKE": "Fake Corp"}, "2018-01-01", "2020-12-31", get, loader=lambda s, a, b: px,
                         cache_dir=tmp_path, store=store)
     assert store.stats()["news_daily"] == len(px)
+
+
+def test_rate_limit_keeps_what_was_fetched_and_stops_asking(tmp_path, capsys):
+    from validation.news_pipeline import month_start
+
+    assert month_start("2026-12-14") == "2026-12-01"
+    px, get = _setup(True, tmp_path, n=700)
+    calls = []
+
+    def limited(params):
+        calls.append(params["query"] if "query" in params else 1)
+        if len(calls) > 2:  # the first ticker (tone + volume) gets through
+            raise RuntimeError("GDELT keeps rate-limiting this IP")
+        return get(params)
+
+    names = {"AAA": "a co", "BBB": "b co", "CCC": "c co", "DDD": "d co", "EEE": "e co"}
+    res = run_news_validation(names, "2018-01-01", "2020-12-31", limited, loader=lambda s, a, b: px, cache_dir=tmp_path)
+    assert {r["ticker"] for r in res} == {"AAA"} and len(calls) == 4  # two failures, then no more requests
+    assert "4 of 5 tickers still missing" in capsys.readouterr().out

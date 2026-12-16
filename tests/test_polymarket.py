@@ -20,13 +20,13 @@ def _world(informative, seed=0, n=1000, n_markets=4):
     for i in range(n_markets):
         p = np.clip(0.5 + np.cumsum(shock + rng.normal(0, 0.001, n)), 0.01, 0.99)
         tok = f"tok{i}"
-        hist[tok] = {"history": [{"t": int(d.timestamp()), "p": float(v)} for d, v in zip(idx, p)]}
+        hist[tok] = {"data": [{"timestamp": int(d.timestamp()), "price": float(v), "resolution_seconds": 86400} for d, v in zip(idx, p)]}
         markets.append({"question": f"Q{i}", "clobTokenIds": json.dumps([tok, "no"]), "startDate": "2021-01-01T00:00:00Z",
                         "endDate": "2025-01-01T00:00:00Z", "volume": "500000", "closed": True})
     search = {"events": [{"markets": markets}], "pagination": {"hasMore": False}}
 
     def get(url, params):
-        return search if url == SEARCH_URL else hist[params["market"]]
+        return search if url == SEARCH_URL else hist[params["token_id"]]
 
     return px, get
 
@@ -54,3 +54,21 @@ def test_pipeline_informative_vs_noise(tmp_path):
         res = run_polymarket_validation(get, "2021-01-01", "2025-12-31", loader=lambda s, a, b: px,
                                         config_path=cfg, cache_dir=d)
         assert (res[0]["suggested_prior"] > 0) == expect
+
+
+def test_data_api_shape_paginates_and_drops_the_live_snapshot(tmp_path):
+    day = 86400
+    pages = [{"data": [{"timestamp": 20000 * day, "price": 0.2, "resolution_seconds": day}], "pagination": {"has_more": True, "next_cursor": "c"}},
+             {"data": [{"timestamp": 20001 * day, "price": 0.3, "resolution_seconds": day},
+                       {"timestamp": 20001 * day + 50000, "price": 0.9, "resolution_seconds": 0}],  # "now", mid-day
+              "pagination": {"has_more": False, "next_cursor": None}}]
+    seen = []
+
+    def get(url, params):
+        seen.append((url, params))
+        return pages[len(seen) - 1]
+
+    s = price_history("tok", get, tmp_path)
+    assert list(s.values) == [0.2, 0.3] and seen[1][1]["cursor"] == "c" and seen[0][0] == HISTORY_URL
+    assert seen[0][1]["token_id"] == "tok" and "data-api.polymarket.com/v2/prices-history" in HISTORY_URL
+    assert list(price_history("tok", lambda *a: 1 / 0, tmp_path).values) == [0.2, 0.3]  # cached

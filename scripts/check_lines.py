@@ -7,9 +7,9 @@ import sys
 from pathlib import Path
 
 WARN, HARD = 200, 300
-SOURCE = {".py", ".ts", ".tsx", ".js", ".swift", ".go", ".rs", ".java", ".sql"}
+SOURCE = {".py", ".lean", ".ts", ".tsx", ".js", ".swift", ".go", ".rs", ".java", ".sql"}
 SKIP = {".venv", "venv", "node_modules", "vendor", "build", "dist", "lib", "data", "private", ".git",
-        "market_ops.egg-info", "__pycache__", ".pytest_cache"}
+        "market_ops.egg-info", "__pycache__", ".pytest_cache", ".lake", ".hypothesis"}
 
 
 def scan(root: Path) -> list[tuple[Path, int]]:

@@ -16,8 +16,11 @@ from validation.multitest import bh_adjust, t_pvalue
 from validation.pipeline import Loader
 from weighting.watchlist import benchmark_for, market_of
 
-DEFAULT_TZ = {"US": "America/New_York", "JP": "Asia/Tokyo", "CN": "Asia/Shanghai", "HK": "Asia/Hong_Kong"}
-DEFAULT_CLOSE = {"US": "16:00", "JP": "15:30", "CN": "15:00", "HK": "16:00"}
+DEFAULT_TZ = {"US": "America/New_York", "JP": "Asia/Tokyo", "CN": "Asia/Shanghai", "HK": "Asia/Hong_Kong",
+              "EU": "Europe/Paris", "SE": "Europe/Stockholm", "UK": "Europe/London", "TW": "Asia/Taipei",
+              "AU": "Australia/Sydney", "CA": "America/Toronto"}
+DEFAULT_CLOSE = {"US": "16:00", "JP": "15:30", "CN": "15:00", "HK": "16:00", "EU": "17:30", "SE": "17:30", "UK": "16:30",
+                 "TW": "13:30", "AU": "16:00", "CA": "16:00"}
 
 
 def event_day(known_at: str, index: pd.DatetimeIndex, tz: str, close: str) -> pd.Timestamp | None:

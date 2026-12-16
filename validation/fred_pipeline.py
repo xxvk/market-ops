@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from ingestion.fred import CACHE_DIR, Getter, series
+from ingestion.fred import Getter, series
 from validation.data import load_daily
 from validation.pipeline import Loader
 from validation.walkforward import suggest_weight, summarize, walk_forward
@@ -25,7 +25,7 @@ def fred_signal(obs: pd.Series, px_index: pd.DatetimeIndex, direction: int, lag_
 
 
 def run_fred_validation(get: Getter, start: str, end: str, tickers: list[str], loader: Loader = load_daily,
-                        config: Path | None = None, cache_dir: Path = CACHE_DIR, store=None,
+                        config: Path | None = None, cache_dir: Path | None = None, store=None,
                         train: int = 250, test: int = 60) -> list[dict]:
     results = []
     cfg = yaml.safe_load((config or config_path("fred.yaml")).read_text())["signals"]

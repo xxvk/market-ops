@@ -16,9 +16,16 @@ from weighting.model import config_path
 def sync_query(store: Store, query: str, get: Getter, cache_dir=CACHE_DIR, refresh: bool = False) -> tuple[int, int]:
     """Sync every market matching one search query. Returns (markets, price_points)."""
     markets = search_markets(query, get, cache_dir=cache_dir, refresh=refresh)
-    points = 0
+    points, gone, refetched = 0, 0, 0
     for m in markets.to_dict("records"):
-        series = price_history(m["token"], get, cache_dir, refresh=refresh and not m["closed"])
+        live = refresh and not m["closed"]
+        try:
+            series = price_history(m["token"], get, cache_dir, refresh=refresh and not m["closed"])
+        except Exception:  # a delisted market answers 410: keep what the database already has, carry on
+            gone += 1
+            refetched += live
+            continue
+        refetched += live
         prices = [(ts.date().isoformat(), float(p)) for ts, p in series.items()]
         store.add_pm_market(
             {
@@ -30,6 +37,10 @@ def sync_query(store: Store, query: str, get: Getter, cache_dir=CACHE_DIR, refre
             prices,
         )
         points += len(prices)
+    if gone and refetched and gone >= refetched:  # not one delisted market: the price endpoint itself is refusing
+        raise RuntimeError(f"price history refused for every open market of {query!r} (HTTP 410?); the endpoint may have moved")
+    if gone:
+        print(f"{query}: {gone} markets could not be fetched (delisted or blocked); stored history is kept")
     return len(markets), points
 
 

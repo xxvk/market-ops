@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from ingestion.stooq_patch import patch_bad_hk
 from storage.base import Store
 from validation.data import load_daily
 from validation.pipeline import Loader
@@ -11,7 +12,8 @@ from validation.pipeline import Loader
 def db_loader(store: Store, adjust: bool = True, fetch: Loader | None = None) -> Loader:
     """Loader(symbol, start, end): serve a covered window from the db, otherwise fetch, store, and serve.
 
-    `fetch` defaults to yfinance with the CSV cache; an empty or failed fetch raises ValueError as load_daily does."""
+    `fetch` defaults to yfinance with the CSV cache; an empty or failed fetch raises ValueError as load_daily does.
+    Bad Hong Kong closes are repaired from the Stooq archives on the way out (ingestion/stooq_patch.py)."""
     fetch = fetch or (lambda s, a, b: load_daily(s, a, b, adjust=adjust))
 
     def load(symbol: str, start: str, end: str) -> pd.DataFrame:
@@ -25,5 +27,5 @@ def db_loader(store: Store, adjust: bool = True, fetch: Loader | None = None) ->
             raise ValueError(f"no data for {symbol} {start}..{end}")
         df = pd.DataFrame(rows, columns=["date", "Open", "High", "Low", "Close", "Volume"])
         df.index = pd.to_datetime(df.pop("date"))
-        return df
+        return patch_bad_hk(symbol, df)
     return load

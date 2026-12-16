@@ -1,7 +1,8 @@
 """Polymarket public data (free, no key): market discovery via Gamma, daily price history via CLOB.
 
-Resolved markets only return history with coarse fidelity (daily) and interval=max; fine
-fidelity needs windows of ~14 days or less, so this module sticks to daily."""
+History comes from the data API (the CLOB history endpoint was retired, HTTP 410, in late 2026): daily buckets, each
+the price at 00:00 UTC of its date, the same alignment as the old data. Limit for that route: 200 requests per 10 s
+(docs.polymarket.com/api-reference/rate-limits); this module makes about 3 a second."""
 from __future__ import annotations
 
 import json
@@ -13,7 +14,7 @@ import pandas as pd
 
 CACHE_DIR = Path(__file__).resolve().parent.parent / "data" / "cache" / "polymarket"
 SEARCH_URL = "https://gamma-api.polymarket.com/public-search"
-HISTORY_URL = "https://clob.polymarket.com/prices-history"
+HISTORY_URL = "https://data-api.polymarket.com/v2/prices-history"
 
 Getter = Callable[[str, dict], dict]
 
@@ -70,13 +71,30 @@ def search_markets(query: str, get: Getter, pages: int = 3, cache_dir: Path = CA
 
 def price_history(token: str, get: Getter, cache_dir: Path = CACHE_DIR, refresh: bool = False) -> pd.Series:
     """Daily YES-token probability indexed by date."""
-    data = _cached(
-        cache_dir / f"hist_{token[:24]}.json",
-        lambda: get(HISTORY_URL, {"market": token, "interval": "max", "fidelity": 1440}),
-        refresh,
-    )
-    hist = data.get("history", [])
-    if not hist:
+    path = cache_dir / f"hist_{token[:24]}.json"
+    data = _cached(path, lambda: _all_pages(token, get), refresh)
+    return daily_series(data)
+
+
+def _all_pages(token: str, get: Getter) -> dict:
+    params = {"token_id": token, "interval": "max", "bucketSeconds": 86400, "limit": 10000}
+    rows, cursor = [], None
+    while True:
+        page = get(HISTORY_URL, {**params, "cursor": cursor} if cursor else params)
+        rows += page.get("data", [])
+        cursor = (page.get("pagination") or {}).get("next_cursor")
+        if not cursor or not (page.get("pagination") or {}).get("has_more"):
+            return {"data": rows}
+
+
+def daily_series(payload: dict) -> pd.Series:
+    """Accepts the data API shape and the old CLOB shape still in the cache. The API's last point is a snapshot of
+    "now" (resolution 0); it is dropped so that every value means the same thing: the price at the start of its date."""
+    if "history" in payload:
+        points = [(h["t"], h["p"]) for h in payload["history"]]
+    else:
+        points = [(h["timestamp"], h["price"]) for h in payload.get("data", []) if h.get("resolution_seconds", 1)]
+    if not points:
         return pd.Series(dtype=float)
-    idx = pd.to_datetime([h["t"] for h in hist], unit="s").normalize()
-    return pd.Series([h["p"] for h in hist], index=idx).groupby(level=0).last()
+    idx = pd.to_datetime([t for t, _ in points], unit="s").normalize()
+    return pd.Series([p for _, p in points], index=idx).groupby(level=0).last()

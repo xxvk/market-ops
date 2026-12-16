@@ -234,3 +234,9 @@ private/*
 .wrangler/
 *.pem
 *.key
+
+# Lean build output (a symlink to a folder outside iCloud)
+formal/.lake
+
+# RD-Agent writes log/ into whatever folder it is started from
+log/

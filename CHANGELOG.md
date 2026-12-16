@@ -2,6 +2,23 @@
 
 ## Unreleased (after 0.1.0rc1)
 
+- **Earnings study** (`earnings-study`): sign fixed in advance. The 2-day reaction follows the surprise (rank IC about +0.22); post-earnings drift over 5 and 20 days is not found (weekly IC with Newey-West t, smallest FDR q 0.49). Large caps only.
+
+- **Hong Kong price patch**: bad Yahoo closes are replaced by Stooq returns when validation reads prices; the database is unchanged.
+
+- **Company events**: earnings history and next date, and insider transactions, for the core and followed US names.
+
+- **FINRA short interest** (626 symbols, late 2017 on) as a cross-sectional signal with a publication lag. No effect in large caps (rank IC 0.000); on followed small and other names a rise in shares short is followed by lower returns (IC +0.02, t 2.7, p 0.01), which does not survive multiple testing and comes from names picked with hindsight.
+
+- **Research universe**: S&P 500 + Nasdaq-100 (518 names) plus a core tier (holdings, else the US watchlist) reported separately. Benchmark on it, 2024 on: 5-day reversal rank IC +0.019 (t 2.8), Alpha158 + LightGBM +0.000.
+
+- **Data update**: `market-ops update`; default end dates are today (they were fixed at 2026-12-01, so reruns never saw new data). One delisted Polymarket market no longer aborts the sync; a dead price endpoint is reported as a failure.
+- **Statistics fix**: rows with fewer than 5 test windows are "insufficient data" (a 2-window row had t = 428). 395 hypotheses on the private watchlist, none validated.
+- **Reproducibility**: run manifest, `replay`, append-only hypothesis ledger, sealed holdout from 2026-12-15.
+- **Auto research (first run done)**: RD-Agent 1.0.0 runs natively on macOS with a factor sandbox, anonymised export, fixed evaluator and spend guard. First loop (29 US names) proposed 15 factor scripts; the backtest step failed on an MLflow setting (fixed and reproduced locally, a full loop with the fix is still to run). Our evaluator: 1 candidate (volume-weighted 5-day reversal, IC 0.021, t 3.4), not a validated signal.
+- **Formal core**: Lean 4 proofs for the gate, walk-forward windows, event day, boost, aggregation, BH and session placement, with differential and property tests; CI now builds them. The CI file itself had been invalid YAML since it was added (unquoted colons in step names) and is fixed.
+- **Own autoresearch loop** (development window visible to the proposer, confirmation window run once) and a **Qlib benchmark** that cross-checks our rank IC. First run: 8 proposals, 4 passed development, 0 confirmed, $0.003.
+
 - **New sources**: RSS/Atom feed collector with first-seen timestamps and a `late` rule; Federal Register archive (BIS rules); Wikipedia pageviews; VIX term structure, VVIX and SKEW signals; text-to-ticker rules from watchlist aliases.
 - **Document scorecard** in SUMMARY.md (reaction size and drift per source and ticker, with FDR); Wikipedia attention test against absolute returns (non-directional, never written to the weights file).
 - `validate-all` now tests 319 hypotheses on the private watchlist; none validated. Asian `_oc` signals keep showing the same negative-IC pattern; Wikipedia attention has IC > 0 on 14 of 16 tickers but |t| <= 3.

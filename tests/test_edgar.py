@@ -85,3 +85,11 @@ def test_benchmark_follows_the_tickers_market(monkeypatch):
     assert loaded.count("^N225") == 1  # one download per benchmark, shared by both Japanese tickers
     res = ep.run_edgar_study(["BBB.T"], "2018-01-01", "2024-12-31", None, loader=loader, benchmark="SPY")
     assert set(res["benchmark"]) == {"SPY"}  # explicit override still works
+
+
+def test_one_unknown_ticker_does_not_abort_the_study(capsys):
+    days = list(range(100, 1400, 40))
+    px, bench = _px(seed=1), _px(seed=3)
+    data = {"FAKE": px, "SPY": bench, "NOPE": px}
+    res = run_edgar_study(["NOPE", "FAKE"], "2018-01-01", "2024-12-31", _fake_fetch(days, px.index), loader=lambda s, a, b: data[s])
+    assert set(res["ticker"]) == {"FAKE"} and "NOPE skipped" in capsys.readouterr().out
